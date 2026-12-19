@@ -1,30 +1,57 @@
 # Black Organization
 
-Black Organization's public website and API.
+Black Organization's public website and Supabase-backed data services.
 
-## Project structure
+## Production architecture
 
-- `public/` — website files published by GitHub Pages.
-- `public/pages/` — organized copies of secondary company, programme and project pages. Existing root-level copies are retained for compatibility with older links.
-- `public/assets/css/` and `public/assets/js/` — shared frontend assets.
-- `backend/` — Express API, MongoDB models, routes and dependencies.
-- `tools/` — project utility scripts.
-- `.env.example` — backend environment-variable template.
+- `public/` — static website deployed on Cloudflare Pages at https://blackorganization.org.
+- Supabase project `Black Organization` — PostgreSQL database, Auth and Storage.
+- `public/assets/js/bo-supabase.js` — browser-side Supabase client and shared form/admin integration.
+- Supabase Row Level Security — public visitors can submit forms and read explicitly published content; private submissions and administration records require an authorised admin account.
+- `backend/` — legacy Express/Mongoose implementation retained for reference only. It is not the production API and must not be deployed or configured with the Strimmer database.
 
-## Website deployment
+## Supabase project
 
-GitHub Pages publishes only `public/` using `.github/workflows/pages.yml`. GitHub Pages serves static files; it does not run Node.js or the API.
+- Project ref: `zgrzgwdwsaormzrsivxq`
+- Region: Frankfurt (`eu-central-1`)
+- Public project URL: `https://zgrzgwdwsaormzrsivxq.supabase.co`
+- The website uses the publishable key only. Never place a Supabase secret/service-role key in website files or GitHub.
 
-## Run the API locally
+## Database features
 
-1. Install Node.js 18 or newer.
-2. Open a terminal in `backend/` and run `npm install`.
-3. Create `backend/.env` and set `MONGODB_URI` and `PORT=5000`.
-4. Run `npm start`.
-5. Check `/health`; API routes are under `/api`.
+- Membership registrations
+- Contact messages
+- Volunteer applications
+- Donation intentions (not proof of payment)
+- Company service briefs
+- Company directory records
+- Design gallery and likes
+- Community stories with moderation status
+- Public document archive metadata and Storage objects
+- Admin membership and role checks
 
-For deployment, use a Node.js host and set `MONGODB_URI` and `PORT`. When the website and API are hosted separately, frontend forms must use the deployed API origin.
+Every exposed table has Row Level Security enabled. Public write access is limited to submission tables; private records are only readable by authorised administrators. Uploaded design/document files are written by authenticated administrators.
 
-## Security
+## First administrator setup
 
-Never commit environment files, database credentials, API keys or production secrets. Rotate credentials that have previously been committed; deleting a file from the latest commit does not remove it from Git history.
+The admin dashboard is protected by Supabase Auth and the `public.admin_users` allow-list.
+
+1. In the Supabase dashboard for this project, open **Authentication → Users** and create the administrator account. Confirm the email address.
+2. Copy that user's UUID.
+3. In **SQL Editor**, run the following statement with the real UUID:
+   ```sql
+   insert into public.admin_users (user_id, role)
+   values ('PASTE-AUTH-USER-UUID-HERE', 'admin')
+   on conflict (user_id) do update set role = excluded.role;
+   ```
+4. Visit https://blackorganization.org/admin and sign in with that account.
+
+Do not share the password or any secret key in chat. The publishable key in the static website is designed for browser use and is protected by RLS.
+
+## Static deployment
+
+Cloudflare Pages publishes the `public/` directory. Supabase is accessed directly by the browser through its Data API, Auth and Storage. No Express server is required for the connected forms and static-site features.
+
+## Legacy backend
+
+The old `backend/` folder still contains MongoDB/Mongoose routes and is not connected to the new Supabase project. It is retained only as historical code while the Supabase migration is completed. Do not add a MongoDB connection string for Strimmer or expose private records through those old routes.
