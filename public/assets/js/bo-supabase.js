@@ -242,7 +242,103 @@
           }catch(error){alert(error.message||'Unable to update story status.');button.disabled=false;}
         });
       }
+      await setupCompanyManager(panel);
       return true;
+    }
+
+    async function setupCompanyManager(panel){
+      if(!panel) return;
+      let section=document.getElementById('boCompanyManager');
+      if(!section){
+        section=document.createElement('section');
+        section.id='boCompanyManager';
+        section.style.cssText='margin-top:34px;padding:22px;background:#171512;color:#f5efe5;border:1px solid #b99a43;border-radius:16px';
+        section.innerHTML=`
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+            <div><h2 style="margin:0">Company directory manager</h2><p style="margin:6px 0 14px;color:#c9c0b0">Manage the companies shown in the floating website hub.</p></div>
+            <button type="button" id="boCompanyNew" style="padding:11px 16px;background:#d6af39;color:#171512;border:0;border-radius:8px;font-weight:800">+ Add company</button>
+          </div>
+          <form id="boCompanyForm" hidden style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:16px;margin:10px 0 20px;background:#242016;border-radius:12px">
+            <input type="hidden" name="id">
+            <label>Company / project name<input name="name" required maxlength="120" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin-top:6px"></label>
+            <label>Category<input name="category" maxlength="120" placeholder="Company / Project" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin-top:6px"></label>
+            <label>Website or page link<input name="website" type="text" required maxlength="500" placeholder="/pages/example.html or https://example.com" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin-top:6px"></label>
+            <label>Display order<input name="display_order" type="number" step="1" value="50" required style="display:block;width:100%;box-sizing:border-box;padding:11px;margin-top:6px"></label>
+            <label style="grid-column:1/-1">Description<textarea name="description" rows="2" maxlength="1000" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin-top:6px"></textarea></label>
+            <label style="display:flex;gap:8px;align-items:center"><input name="is_published" type="checkbox" checked> Published in company hub</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="submit" id="boCompanySave" style="padding:11px 18px;background:#d6af39;color:#171512;border:0;border-radius:8px;font-weight:800">Save company</button><button type="button" id="boCompanyCancel" style="padding:11px 18px">Cancel</button></div>
+          </form>
+          <p id="boCompanyStatus" role="status" aria-live="polite"></p>
+          <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:left;padding:10px">Name</th><th style="text-align:left;padding:10px">Link</th><th style="padding:10px">Order</th><th style="padding:10px">Status</th><th style="padding:10px">Actions</th></tr></thead><tbody id="boCompanyRows"><tr><td colspan="5">Loading companies…</td></tr></tbody></table></div>`;
+        panel.appendChild(section);
+      }
+      const form=section.querySelector('#boCompanyForm');
+      const rows=section.querySelector('#boCompanyRows');
+      const status=section.querySelector('#boCompanyStatus');
+      const setMessage=(message,kind)=>{status.textContent=message;status.style.color=kind==='error'?'#ff9b8f':kind==='success'?'#9fe0a9':'#e9d7a5';};
+      const refresh=async()=>{
+        rows.innerHTML='<tr><td colspan="5">Loading companies…</td></tr>';
+        const {data,error}=await client.from('companies').select('id,name,category,description,website,display_order,is_published').order('display_order',{ascending:true}).order('name',{ascending:true});
+        if(error)throw error;
+        rows.innerHTML=data.length?data.map(item=>`<tr>
+          <td style="padding:10px;border-top:1px solid #ffffff18">${esc(item.name)}</td>
+          <td style="padding:10px;border-top:1px solid #ffffff18;max-width:230px;overflow-wrap:anywhere">${esc(item.website)}</td>
+          <td style="padding:10px;text-align:center;border-top:1px solid #ffffff18">${esc(item.display_order)}</td>
+          <td style="padding:10px;text-align:center;border-top:1px solid #ffffff18">${item.is_published?'Published':'Hidden'}</td>
+          <td style="padding:10px;border-top:1px solid #ffffff18;white-space:nowrap">
+            <button type="button" data-company-edit="${esc(item.id)}">Edit</button>
+            <button type="button" data-company-toggle="${esc(item.id)}" data-published="${item.is_published?'true':'false'}">${item.is_published?'Hide':'Publish'}</button>
+          </td></tr>`).join(''):'<tr><td colspan="5">No companies found.</td></tr>';
+        section.__companies=data;
+      };
+      const resetForm=()=>{form.reset();form.elements.id.value='';form.elements.category.value='Company / Project';form.elements.display_order.value=String((section.__companies||[]).length+1);form.elements.is_published.checked=true;form.hidden=true;};
+      section.querySelector('#boCompanyNew').onclick=()=>{resetForm();form.hidden=false;form.elements.name.focus();setMessage('Add a new company or project.');};
+      section.querySelector('#boCompanyCancel').onclick=resetForm;
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const save=form.querySelector('#boCompanySave');save.disabled=true;save.textContent='Saving…';
+        try{
+          const payload={
+            name:form.elements.name.value.trim(),
+            category:form.elements.category.value.trim()||'Company / Project',
+            website:form.elements.website.value.trim(),
+            description:form.elements.description.value.trim(),
+            display_order:Number(form.elements.display_order.value),
+            is_published:form.elements.is_published.checked,
+            updated_at:new Date().toISOString()
+          };
+          if(!payload.name||!payload.website||!Number.isInteger(payload.display_order))throw new Error('Enter a name, website link and whole-number display order.');
+          if(!/^(\/|https?:\/\/)/i.test(payload.website))throw new Error('Use a site link beginning with / or a full https:// URL.');
+          const id=form.elements.id.value;
+          const result=id
+            ?await client.from('companies').update(payload).eq('id',id)
+            :await client.from('companies').insert(payload);
+          if(result.error)throw result.error;
+          resetForm();await refresh();setMessage('Company saved successfully. The public hub will use the updated directory.','success');
+        }catch(error){setMessage(error.message||'Could not save this company.','error');}
+        finally{save.disabled=false;save.textContent='Save company';}
+      };
+      rows.onclick=async event=>{
+        const edit=event.target.closest('[data-company-edit]');
+        const toggle=event.target.closest('[data-company-toggle]');
+        try{
+          if(edit){
+            const item=(section.__companies||[]).find(x=>x.id===edit.dataset.companyEdit);
+            if(!item)return;
+            form.elements.id.value=item.id;form.elements.name.value=item.name;form.elements.category.value=item.category||'';
+            form.elements.website.value=item.website;form.elements.description.value=item.description||'';
+            form.elements.display_order.value=item.display_order;form.elements.is_published.checked=!!item.is_published;
+            form.hidden=false;form.elements.name.focus();setMessage('Editing '+item.name+'.');
+          }else if(toggle){
+            toggle.disabled=true;
+            const next=toggle.dataset.published!=='true';
+            const {error}=await client.from('companies').update({is_published:next,updated_at:new Date().toISOString()}).eq('id',toggle.dataset.companyToggle);
+            if(error)throw error;
+            await refresh();setMessage(next?'Company published.':'Company hidden from the public hub.','success');
+          }
+        }catch(error){setMessage(error.message||'Unable to update company.','error');if(toggle)toggle.disabled=false;}
+      };
+      try{await refresh();}catch(error){setMessage(error.message||'Could not load companies.','error');rows.innerHTML='<tr><td colspan="5">Company list could not be loaded.</td></tr>';}
     }
     document.getElementById('boAdminLogin').addEventListener('submit',async e=>{
       e.preventDefault();const f=e.currentTarget;const status=document.getElementById('boAdminLoginStatus');const b=f.querySelector('button');b.disabled=true;b.textContent='Signing in...';
