@@ -59,8 +59,24 @@
         </div>
       </section>
 
-      <section class="section dark-alt">
+      <section class="section dark-alt" id="boRegistrationPanel" hidden>
         <div class="container table-panel">
+          <h2>Member registrations</h2>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+            <input id="boRegistrationSearch" type="search" placeholder="Search name, email, country or phone" aria-label="Search registrations" style="flex:1;min-width:220px;padding:12px;border:1px solid #b99a43;border-radius:8px">
+            <button id="boExportRegistrations" type="button" style="padding:12px 16px;border-radius:8px">Export registrations CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table id="boRegistrationsTable">
+              <thead><tr><th>First name</th><th>Last name</th><th>Email</th><th>Phone</th><th>Country</th><th>City</th><th>Registered</th></tr></thead>
+              <tbody id="boRegistrationRows"><tr><td colspan="7">Loading registrations...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section dark-alt">
+        <div class="container table-panel" id="boAdminDataPanel">
           <h2>Latest contact submissions</h2>
           <div class="table-wrap">
             <table>
@@ -106,9 +122,9 @@
         <div>
           <h4>Connect</h4>
           <ul>
-            <li><a href="mailto:hello@blackorganization.org">hello@blackorganization.org</a></li>
-            <li><a href="tel:+1234567890">(123) 456-7890</a></li>
-            <li>Atlanta, GA</li>
+            <li><a href="mailto:blackorganizationctblack@gmail.com">blackorganizationctblack@gmail.com</a></li>
+            <li><a href="tel:+2349150538752">+234 915 053 8752</a></li>
+            <li>Lagos, Nigeria</li>
           </ul>
         </div>
       </div>
