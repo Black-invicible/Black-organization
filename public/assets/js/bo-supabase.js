@@ -216,30 +216,6 @@
       }
       recordsMarkup += '</div>';
       if(panel && !document.getElementById('boAdminRecords')) panel.insertAdjacentHTML('beforeend',recordsMarkup);
-      const registrationSearch=document.getElementById('boRegistrationSearch');
-      const registrationTable=document.getElementById('boRegistrationsTable');
-      if(registrationSearch && registrationTable && !registrationSearch.dataset.bound){
-        registrationSearch.dataset.bound='1';
-        registrationSearch.addEventListener('input',()=>{
-          const term=registrationSearch.value.trim().toLowerCase();
-          registrationTable.querySelectorAll('tbody tr').forEach(row=>{
-            row.hidden=!!term && !row.textContent.toLowerCase().includes(term);
-          });
-        });
-      }
-      const exportButton=document.getElementById('boExportRegistrations');
-      if(exportButton && registrationTable && !exportButton.dataset.bound){
-        exportButton.dataset.bound='1';
-        exportButton.addEventListener('click',()=>{
-          const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
-          const lines=[...registrationTable.querySelectorAll('tr')].filter(row=>!row.hidden).map(row=>[...row.querySelectorAll('th,td')].map(cell=>csvCell(cell.textContent.trim())).join(','));
-          const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
-          const url=URL.createObjectURL(blob);
-          const link=document.createElement('a');
-          link.href=url;link.download='black-organization-registrations.csv';
-          document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
-        });
-      }
       const moderationPanel=document.getElementById('boAdminRecords');
       if(moderationPanel && !moderationPanel.dataset.bound){
         moderationPanel.dataset.bound='1';
