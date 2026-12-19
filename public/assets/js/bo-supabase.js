@@ -161,6 +161,29 @@
       if(error)throw error;
       const body=document.getElementById('recordsTableBody');
       if(body)body.innerHTML=data.length?data.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(x.message)+'</td><td>'+esc(new Date(x.created_at).toLocaleString())+'</td></tr>').join(''):'<tr><td colspan="5">No contact submissions yet.</td></tr>';
+      const recordSets = [
+        ['Registrations','registrations',['first_name','last_name','email','country','created_at']],
+        ['Volunteer applications','volunteer_applications',['name','email','focus','interest','status','created_at']],
+        ['Donation pledges','donation_intents',['name','email','amount','currency','payment_status','created_at']],
+        ['Company service briefs','service_briefs',['company_slug','name','email','project_type','brief','status','created_at']],
+        ['Companies','companies',['name','category','website','is_published','created_at']],
+        ['Stories awaiting moderation','stories',['title','author_name','audience','genre','status','created_at']],
+        ['Design gallery','design_gallery',['title','category','description','is_published','created_at']],
+        ['Document archive','documents',['name','mime_type','file_size','is_published','created_at']]
+      ];
+      let recordsMarkup = '<div id="boAdminRecords" style="margin-top:32px">';
+      for (const [label, table, columns] of recordSets) {
+        const result = await client.from(table).select('*').order('created_at',{ascending:false}).limit(100);
+        if (result.error) throw result.error;
+        const headers = columns.map(col=>'<th>'+esc(col)+'</th>').join('');
+        const rows = (result.data||[]).map(item=>'<tr>'+columns.map(col=>{
+          const value=col==='created_at'&&item[col]?new Date(item[col]).toLocaleString():item[col];
+          return '<td>'+esc(value===null||value===undefined?'—':value)+'</td>';
+        }).join('')+'</tr>').join('');
+        recordsMarkup += '<div class="data-table-wrap" style="margin-top:24px"><h2>'+esc(label)+'</h2><div class="table-wrap"><table><thead><tr>'+headers+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+columns.length+'">No records yet.</td></tr>')+'</tbody></table></div></div>';
+      }
+      recordsMarkup += '</div>';
+      if(panel && !document.getElementById('boAdminRecords')) panel.insertAdjacentHTML('beforeend',recordsMarkup);
       return true;
     }
     document.getElementById('boAdminLogin').addEventListener('submit',async e=>{
