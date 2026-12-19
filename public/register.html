@@ -587,5 +587,65 @@
   <a href="register.html" style="color:#e8cc7c;text-decoration:none;">Register</a>
 </div>
 
+
+<script>
+(function () {
+  function bindRegistrationFallback() {
+    const form = document.getElementById('registrationForm');
+    const status = document.getElementById('formStatus');
+    if (!form || form.dataset.registrationFallbackBound) return;
+    form.dataset.registrationFallbackBound = '1';
+
+    form.addEventListener('invalid', function () {
+      if (status) {
+        status.textContent = 'Please complete all required fields and check your email address.';
+        status.className = 'status error';
+      }
+    }, true);
+
+    form.addEventListener('submit', async function (event) {
+      if (form.dataset.boBound === '1') return;
+      event.preventDefault();
+      const button = form.querySelector('[type="submit"]');
+      const oldLabel = button ? button.textContent : '';
+      if (button) { button.disabled = true; button.textContent = 'Saving...'; }
+      if (status) { status.textContent = 'Connecting securely...'; status.className = 'status'; }
+      try {
+        if (!window.BO_DB || typeof window.BO_DB.insert !== 'function') {
+          throw new Error('The registration service did not load. Please refresh the page and try again.');
+        }
+        const data = new FormData(form);
+        const payload = {
+          first_name: data.get('firstName') || '',
+          last_name: data.get('lastName') || '',
+          email: data.get('email') || '',
+          phone: data.get('phone') || '',
+          country: data.get('country') || '',
+          city: data.get('city') || '',
+          address: data.get('address') || '',
+          company: data.get('company') || '',
+          client_type: data.get('clientType') || 'Individual',
+          about: data.get('about') || '',
+          consent: !!form.querySelector('[name="consent"]')?.checked
+        };
+        await window.BO_DB.insert('registrations', payload);
+        if (status) { status.textContent = 'Registration saved successfully.'; status.className = 'status success'; }
+        form.reset();
+      } catch (error) {
+        console.error('Registration submission failed:', error);
+        if (status) { status.textContent = error.message || 'Unable to save your registration. Please try again.'; status.className = 'status error'; }
+      } finally {
+        if (button) { button.disabled = false; button.textContent = oldLabel; }
+      }
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindRegistrationFallback, { once: true });
+  } else {
+    bindRegistrationFallback();
+  }
+})();
+</script>
+
 </body>
 </html>
