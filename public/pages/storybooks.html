@@ -78,7 +78,7 @@ const originalBooks=[
 {id:"classic-5",title:"A Christmas Carol",author:"Charles Dickens",age:"Everyone",genre:"Classic",img:"https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=900&q=85",desc:"Ebenezer Scrooge confronts memories, the present and a possible future.",text:"Marley was dead, to begin with. There is no doubt whatever about that. The register of his burial was signed by the clergyman, the clerk, the undertaker, and the chief mourner. Scrooge signed it. And Scrooge's name was good upon 'Change, for anything he chose to put his hand to."}
 ];
 
-let userBooks=JSON.parse(localStorage.getItem("storybooks_user_books")||"[]");
+let userBooks=[];
 let drafts=JSON.parse(localStorage.getItem("storybooks_drafts")||"");
 let currentFilter="All";
 
@@ -104,7 +104,19 @@ function insertImage(){const url=prompt("Enter an image URL:");if(url)cmd("inser
 function updateCount(){const text=document.getElementById("editor").innerText.trim();const words=text?text.split(/\s+/).length:0;document.getElementById("wordCount").textContent=`${words} words · ${text.length} characters`;localStorage.setItem("storybooks_autosave",JSON.stringify({title:storyTitle.value,content:editor.innerHTML,audience:storyAudience.value,genre:storyGenre.value}))}
 document.getElementById("editor").addEventListener("input",updateCount);
 function saveDraft(){const d={id:Date.now(),title:storyTitle.value.trim()||"Untitled draft",content:editor.innerHTML,audience:storyAudience.value,genre:storyGenre.value,updatedAt:new Date().toISOString()};drafts=d;localStorage.setItem("storybooks_drafts",JSON.stringify(d));toast("Draft saved locally")}
-function publishStory(){const title=storyTitle.value.trim();const content=editor.innerHTML.trim();if(!title||!editor.innerText.trim()){toast("Add a title and story before publishing");return}const b={id:"user-"+Date.now(),title,author:"Community Author",age:storyAudience.value,genre:storyGenre.value,img:"https://images.unsplash.com/photo-1455885666463-6e6e0f6a4f14?auto=format&fit=crop&w=900&q=85",desc:editor.innerText.trim().slice(0,150)+"…",text:editor.innerText.trim(),html:content,user:true,createdAt:new Date().toISOString()};userBooks.unshift(b);localStorage.setItem("storybooks_user_books",JSON.stringify(userBooks));renderBooks();renderPosts();toast("Story published to the feed");document.getElementById("feed").scrollIntoView({behavior:"smooth"})}
+async function publishStory(){
+ const title=storyTitle.value.trim(),content=editor.innerText.trim();
+ if(!title||!content){toast("Add a title and story before publishing");return}
+ try{
+  const {data,error}=await window.BO_DB.client.from("stories").insert({
+   title,author_name:"Community Author",audience:storyAudience.value,genre:storyGenre.value,
+   summary:content.slice(0,150),content_text:content,content_html:"",status:"pending"
+  }).select().single();
+  if(error)throw error;
+  toast("Story submitted for review. It will appear after approval.");
+  storyTitle.value="";editor.innerHTML="";updateCount();
+ }catch(error){console.error(error);toast(error.message||"Unable to submit story");}
+}
 function downloadStory(){const title=storyTitle.value.trim()||"my-story";const doc=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title></head><body><h1>${esc(title)}</h1>${editor.innerHTML}
 <script>
 (function () {
@@ -145,13 +157,29 @@ function downloadStory(){const title=storyTitle.value.trim()||"my-story";const d
   <a href="register.html" style="color:#e8cc7c;text-decoration:none;">Register</a>
 </div>
 
-</body></html>`;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([doc],{type:"text/html"}));a.download=title.replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>\n<script src="/assets/js/bo-supabase.js"></script>\n</body></html>`;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([doc],{type:"text/html"}));a.download=title.replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function clearEditor(){if(!editor.innerText.trim()||confirm("Clear the current story?")){storyTitle.value="";editor.innerHTML="";updateCount()}}
 function loadAuto(){try{const a=JSON.parse(localStorage.getItem("storybooks_autosave")||"null");if(a){storyTitle.value=a.title||"";editor.innerHTML=a.content||"";storyAudience.value=a.audience||"Children";storyGenre.value=a.genre||"Adventure";updateCount()}}catch(e){}}
 function renderPosts(){const box=document.getElementById("posts");const list=userBooks;if(!list.length){box.innerHTML='<article class="post"><div class="post-meta">Community feed</div><h3>Your story can be first.</h3><p class="post-content">Write a story in the editor above and publish it. Your published story will appear here immediately.</p></article>';return}box.innerHTML=list.map(b=>`<article class="post"><div class="post-top"><div><div class="post-meta">${esc(b.age)} · ${esc(b.genre)}</div><h3>${esc(b.title)}</h3><div class="post-meta">By ${esc(b.author)}</div></div><button class="mini" onclick="deleteStory('${b.id}')">DELETE</button></div><div class="post-content">${b.html||esc(b.text)}</div><div class="post-actions"><button class="mini primary" onclick="readBook('${b.id}')">READ FULL STORY</button></div></article>`).join("")}
-function deleteStory(id){if(!confirm("Delete this published story?"))return;userBooks=userBooks.filter(x=>x.id!==id);localStorage.setItem("storybooks_user_books",JSON.stringify(userBooks));renderBooks();renderPosts();toast("Story removed")}
+async function deleteStory(id){
+ if(!confirm("Delete this published story?"))return;
+ try{
+  if(!(await window.BO_DB.isAdmin())){toast("Only an administrator can remove published stories.");return}
+  const {error}=await window.BO_DB.client.from("stories").delete().eq("id",id);
+  if(error)throw error;
+  userBooks=userBooks.filter(x=>x.id!==id);renderBooks();renderPosts();toast("Story removed");
+ }catch(error){toast(error.message||"Unable to delete story")}
+}
+async function loadStories(){
+ try{
+  const {data,error}=await window.BO_DB.client.from("stories").select("id,title,author_name,audience,genre,summary,content_text,created_at").eq("status","published").order("created_at",{ascending:false});
+  if(error)throw error;
+  userBooks=(data||[]).map(x=>({id:x.id,title:x.title,author:x.author_name,age:x.audience,genre:x.genre,img:"https://images.unsplash.com/photo-1455885666463-6e6e0f6a4f14?auto=format&fit=crop&w=900&q=85",desc:x.summary,text:x.content_text,user:false,createdAt:x.created_at}));
+  renderBooks();renderPosts();
+ }catch(error){console.error("Could not load published stories",error);toast("Stories could not be loaded from the database");}
+}
 function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2000)}
-renderFilters();renderBooks();renderPosts();loadAuto();
+renderFilters();loadAuto();loadStories();
 </script>
 </body>
 </html>
