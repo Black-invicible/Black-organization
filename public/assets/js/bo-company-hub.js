@@ -3,6 +3,34 @@
   if (window.__BO_COMPANY_HUB__) return;
   window.__BO_COMPANY_HUB__ = true;
 
+  // Give every company page the same shared Supabase connection.
+  // Pages that already load the SDK/helper are left untouched.
+  (function ensureSharedDatabase(){
+    const sdkUrl = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1";
+    const helperUrl = "/assets/js/bo-supabase.js";
+    function appendScript(src){
+      return new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src=src;
+        script.onload=resolve;
+        script.onerror=()=>reject(new Error("Could not load "+src));
+        document.head.appendChild(script);
+      });
+    }
+    function ensureHelper(){
+      if(window.BO_DB) return Promise.resolve();
+      const existing=[...document.scripts].find(s=>s.src.includes("/assets/js/bo-supabase.js"));
+      if(existing) return Promise.resolve();
+      return appendScript(helperUrl);
+    }
+    const sdkReady=window.supabase&&typeof window.supabase.createClient==="function";
+    const sdkExisting=[...document.scripts].find(s=>s.src.includes("supabase-js"));
+    const sdkPromise=sdkReady?Promise.resolve():sdkExisting
+      ?new Promise((resolve,reject)=>{sdkExisting.addEventListener("load",resolve,{once:true});sdkExisting.addEventListener("error",()=>reject(new Error("Supabase SDK failed to load")),{once:true});})
+      :appendScript(sdkUrl);
+    sdkPromise.then(ensureHelper).catch(error=>console.error("Black Organization database connection:",error));
+  })();
+
   const companies = [
     ["Black Fashion","/black-fashion.html","shirt"],
     ["Black Academy","/black-academy.html","graduation-cap"],
