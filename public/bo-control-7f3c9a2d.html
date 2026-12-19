@@ -18,18 +18,15 @@
           <span class="brand-mark"><img src="/bo-mark.svg" alt="Black Organization" width="38" height="38"></span>
           <span>Black Organization</span>
         </a>
-
         <nav class="main-nav" aria-label="Main navigation">
           <a href="/">Home</a>
           <a href="/about">About</a>
           <a href="/programs">Programs</a>
           <a href="/contact">Contact</a>
         </nav>
-
         <a class="button button-primary" href="/contact">Join the Movement</a>
       </div>
     </header>
-
     <main>
       <section class="page-hero section-dark">
         <div class="container narrow">
@@ -37,28 +34,14 @@
           <h1>Community insights and saved records.</h1>
         </div>
       </section>
-
       <section class="section light">
         <div class="container admin-grid" id="adminStatsGrid">
-          <div class="admin-card">
-            <span>Total Members</span>
-            <strong id="adminMembers">--</strong>
-          </div>
-          <div class="admin-card">
-            <span>Volunteer Signups</span>
-            <strong id="adminVolunteers">--</strong>
-          </div>
-          <div class="admin-card">
-            <span>Donation Records</span>
-            <strong id="adminDonations">--</strong>
-          </div>
-          <div class="admin-card">
-            <span>Messages</span>
-            <strong id="adminMessages">--</strong>
-          </div>
+          <div class="admin-card"><span>Total Members</span><strong id="adminMembers">--</strong></div>
+          <div class="admin-card"><span>Volunteer Signups</span><strong id="adminVolunteers">--</strong></div>
+          <div class="admin-card"><span>Donation Records</span><strong id="adminDonations">--</strong></div>
+          <div class="admin-card"><span>Messages</span><strong id="adminMessages">--</strong></div>
         </div>
       </section>
-
       <section class="section dark-alt" id="boRegistrationPanel" hidden>
         <div class="container table-panel">
           <h2>Member registrations</h2>
@@ -69,37 +52,23 @@
           <div class="table-wrap">
             <table id="boRegistrationsTable">
               <thead><tr><th>First name</th><th>Last name</th><th>Email</th><th>Phone</th><th>Country</th><th>City</th><th>Registered</th></tr></thead>
-              <tbody id="boRegistrationRows"><tr><td colspan="7">Loading registrations...</td></tr></tbody>
+              <tbody id="boRegistrationRows"><tr><td colspan="7">Waiting for administrator sign-in...</td></tr></tbody>
             </table>
           </div>
         </div>
       </section>
-
       <section class="section dark-alt">
         <div class="container table-panel" id="boAdminDataPanel">
           <h2>Latest contact submissions</h2>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Message</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody id="recordsTableBody">
-                <tr>
-                  <td colspan="5">Loading records...</td>
-                </tr>
-              </tbody>
+              <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Message</th><th>Created</th></tr></thead>
+              <tbody id="recordsTableBody"><tr><td colspan="5">Waiting for administrator sign-in...</td></tr></tbody>
             </table>
           </div>
         </div>
       </section>
     </main>
-
     <footer class="site-footer">
       <div class="container footer-grid">
         <div>
@@ -109,31 +78,38 @@
           </a>
           <p>Building empowered communities through leadership, opportunity, and care.</p>
         </div>
-
-        <div>
-          <h4>Explore</h4>
-          <ul>
-            <li><a href="/about">About</a></li>
-            <li><a href="/programs">Programs</a></li>
-            <li><a href="/contact">Contact</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4>Connect</h4>
-          <ul>
-            <li><a href="mailto:blackorganizationctblack@gmail.com">blackorganizationctblack@gmail.com</a></li>
-            <li><a href="tel:+2349150538752">+234 915 053 8752</a></li>
-            <li>Lagos, Nigeria</li>
-          </ul>
-        </div>
+        <div><h4>Explore</h4><ul><li><a href="/about">About</a></li><li><a href="/programs">Programs</a></li><li><a href="/contact">Contact</a></li></ul></div>
+        <div><h4>Connect</h4><ul><li><a href="mailto:blackorganizationctblack@gmail.com">blackorganizationctblack@gmail.com</a></li><li><a href="tel:+2349150538752">+234 915 053 8752</a></li><li>Lagos, Nigeria</li></ul></div>
       </div>
-      <div class="container footer-bottom">
-        <p>© 2026 Black Organization. All rights reserved.</p>
-      </div>
+      <div class="container footer-bottom"><p>© 2026 Black Organization. All rights reserved.</p></div>
     </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
-<script src="/assets/js/bo-supabase.js?v=20261219-fresh-admin-login"></script>
+    <script>
+      (function () {
+        function loadScript(src) {
+          return new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = function () { reject(new Error('Could not load ' + src)); };
+            document.head.appendChild(script);
+          });
+        }
+        function showLoadError(error) {
+          var main = document.querySelector('main');
+          if (!main || document.getElementById('boDashboardLoadError')) return;
+          var box = document.createElement('section');
+          box.id = 'boDashboardLoadError';
+          box.style.cssText = 'max-width:620px;margin:32px auto;padding:22px;background:#241b12;color:#fff;border:1px solid #d6af39;border-radius:12px';
+          box.innerHTML = '<h2>Dashboard connection could not start</h2><p>The secure database library did not load. Check your internet connection and refresh this page.</p><button type="button" id="boRetryDashboard">Try again</button>';
+          main.prepend(box);
+          document.getElementById('boRetryDashboard').addEventListener('click', function () { location.reload(); });
+          console.error('Black Organization dashboard startup failed:', error);
+        }
+        loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js')
+          .catch(function () { return loadScript('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'); })
+          .then(function () { return loadScript('/assets/js/bo-supabase.js?v=20261219-admin-loader-fix'); })
+          .catch(showLoadError);
+      })();
+    </script>
   </body>
 </html>
