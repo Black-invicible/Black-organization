@@ -126,7 +126,7 @@
       });
     });
 
-    if (document.body && (location.pathname === '/admin' || location.pathname.endsWith('/admin.html'))) {
+    if (document.body && (location.pathname === '/bo-control-7f3c9a2d.html')) {
       setupAdmin();
     }
   });
