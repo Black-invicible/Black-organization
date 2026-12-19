@@ -140,12 +140,13 @@
     gate.innerHTML='<h2>Administrator sign in</h2><p>Sign in with an authorised Black Organization admin account.</p><form id="boAdminLogin"><label>Email<br><input name="email" type="email" required autocomplete="username" style="width:100%;padding:12px;margin:8px 0 16px"></label><label>Password<br><input name="password" type="password" required autocomplete="current-password" style="width:100%;padding:12px;margin:8px 0 16px"></label><button type="submit" style="padding:12px 20px">Sign in</button><p id="boAdminLoginStatus" aria-live="polite"></p></form>';
     main.prepend(gate);
     const stats=document.getElementById('adminStatsGrid');
-    const panel=document.querySelector('.table-panel');
-    if(stats)stats.hidden=true;if(panel)panel.hidden=true;
+    const panel=document.getElementById('boAdminDataPanel');
+    const registrationPanel=document.getElementById('boRegistrationPanel');
+    if(stats)stats.hidden=true;if(panel)panel.hidden=true;if(registrationPanel)registrationPanel.hidden=true;
     async function openDashboard(){
       const allowed=await window.BO_DB.isAdmin();
       if(!allowed)return false;
-      gate.hidden=true;if(stats)stats.hidden=false;if(panel)panel.hidden=false;
+      gate.hidden=true;if(stats)stats.hidden=false;if(panel)panel.hidden=false;if(registrationPanel)registrationPanel.hidden=false;
       const [regs,vols,dons,msgs,briefs]=await Promise.all([
         client.from('registrations').select('*',{count:'exact',head:true}),
         client.from('volunteer_applications').select('*',{count:'exact',head:true}),
@@ -156,12 +157,42 @@
       [regs,vols,dons,msgs,briefs].forEach(x=>{if(x.error)throw x.error;});
       const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v??0;};
       set('adminMembers',regs.count);set('adminVolunteers',vols.count);set('adminDonations',dons.count);set('adminMessages',(msgs.count||0)+(briefs.count||0));
+      const {data: registrationRows, error: registrationError} = await client
+        .from('registrations')
+        .select('first_name,last_name,email,phone,country,city,created_at')
+        .order('created_at',{ascending:false})
+        .limit(500);
+      if(registrationError) throw registrationError;
+      const registrationBody=document.getElementById('boRegistrationRows');
+      if(registrationBody) registrationBody.innerHTML = registrationRows.length
+        ? registrationRows.map(row=>'<tr><td>'+esc(row.first_name)+'</td><td>'+esc(row.last_name)+'</td><td>'+esc(row.email)+'</td><td>'+esc(row.phone)+'</td><td>'+esc(row.country)+'</td><td>'+esc(row.city)+'</td><td>'+esc(row.created_at?new Date(row.created_at).toLocaleString():'—')+'</td></tr>').join('')
+        : '<tr><td colspan="7">No registrations have been submitted yet.</td></tr>';
+      const registrationSearch=document.getElementById('boRegistrationSearch');
+      const registrationTable=document.getElementById('boRegistrationsTable');
+      if(registrationSearch && registrationTable && !registrationSearch.dataset.bound){
+        registrationSearch.dataset.bound='1';
+        registrationSearch.addEventListener('input',()=>{
+          const term=registrationSearch.value.trim().toLowerCase();
+          registrationTable.querySelectorAll('tbody tr').forEach(row=>{row.hidden=!!term&&!row.textContent.toLowerCase().includes(term);});
+        });
+      }
+      const exportButton=document.getElementById('boExportRegistrations');
+      if(exportButton && registrationTable && !exportButton.dataset.bound){
+        exportButton.dataset.bound='1';
+        exportButton.addEventListener('click',()=>{
+          const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+          const lines=[...registrationTable.querySelectorAll('tr')].filter(row=>!row.hidden).map(row=>[...row.querySelectorAll('th,td')].map(cell=>csvCell(cell.textContent.trim())).join(','));
+          const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+          const url=URL.createObjectURL(blob);
+          const link=document.createElement('a');link.href=url;link.download='black-organization-registrations.csv';
+          document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+        });
+      }
       const {data,error}=await client.from('contact_messages').select('*').order('created_at',{ascending:false}).limit(50);
       if(error)throw error;
       const body=document.getElementById('recordsTableBody');
       if(body)body.innerHTML=data.length?data.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(x.message)+'</td><td>'+esc(new Date(x.created_at).toLocaleString())+'</td></tr>').join(''):'<tr><td colspan="5">No contact submissions yet.</td></tr>';
       const recordSets = [
-        ['Registrations','registrations',['first_name','last_name','email','country','created_at']],
         ['Volunteer applications','volunteer_applications',['name','email','focus','interest','status','created_at']],
         ['Donation pledges','donation_intents',['name','email','amount','currency','payment_status','created_at']],
         ['Company service briefs','service_briefs',['company_slug','name','email','project_type','brief','status','created_at']],
