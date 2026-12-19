@@ -110,6 +110,17 @@
     .lead { max-width: 780px; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.2rem); }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 13px; margin-top: 28px; }
     .hero-note { margin: 25px 0 0; color: #a99e8d; font-size: .9rem; }
+    .strimmer-banner {
+      position: relative; overflow: hidden; display: flex; align-items: center;
+      justify-content: space-between; gap: 24px; flex-wrap: wrap;
+      padding: clamp(24px, 4vw, 38px); border-radius: 22px;
+      background: linear-gradient(115deg, rgba(214,175,57,.18), rgba(31,26,22,.96) 58%, rgba(23,21,18,.98));
+      border: 1px solid rgba(214,175,57,.42);
+      box-shadow: 0 16px 42px rgba(0,0,0,.2);
+    }
+    .strimmer-banner h2 { margin: 5px 0 10px; }
+    .strimmer-banner p:not(.eyebrow) { color: var(--muted); max-width: 700px; margin: 0; }
+    .strimmer-banner .cta { white-space: nowrap; }
     .section { padding: 48px 0; }
     .section-header { max-width: 780px; margin-bottom: 25px; }
     h2 { font-size: clamp(1.85rem, 3.5vw, 3rem); line-height: 1.15; letter-spacing: -.025em; margin: 0 0 14px; }
@@ -178,6 +189,7 @@
         <a href="/about">About</a>
         <a href="/programs">Programs</a>
         <a href="#ecosystem">Our network</a>
+        <a href="https://strimmer.blackorganization.org" target="_blank" rel="noopener noreferrer">Strimmer</a>
         <a href="#contact">Contact</a>
       </nav>
       <a class="cta" href="/register">Get involved <span aria-hidden="true">↗</span></a>
@@ -195,6 +207,17 @@
           <a class="secondary" href="#focus-areas">Explore our focus areas</a>
         </div>
         <p class="hero-note">A place for ambition, practical ideas and work that can grow over time.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="strimmer-title">
+      <div class="strimmer-banner">
+        <div>
+          <p class="eyebrow">Discover a Black Organization platform</p>
+          <h2 id="strimmer-title">Your stories. Your creativity. Your audience. Meet Strimmer.</h2>
+          <p>Explore Strimmer, a creative platform for discovering and sharing stories, ebooks, art, audio and music. Visit the platform and see what you can create, publish and enjoy.</p>
+        </div>
+        <a class="cta" href="https://strimmer.blackorganization.org" target="_blank" rel="noopener noreferrer">Explore Strimmer <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
