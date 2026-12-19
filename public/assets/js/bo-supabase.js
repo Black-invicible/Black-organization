@@ -139,14 +139,21 @@
     gate.style.cssText='max-width:520px;margin:40px auto;padding:28px;background:#171512;color:#f5efe5;border:1px solid #d6af39;border-radius:16px';
     gate.innerHTML='<h2>Administrator sign in</h2><p>Sign in with an authorised Black Organization admin account.</p><form id="boAdminLogin"><label>Email<br><input name="email" type="email" required autocomplete="username" style="width:100%;padding:12px;margin:8px 0 16px"></label><label>Password<br><input name="password" type="password" required autocomplete="current-password" style="width:100%;padding:12px;margin:8px 0 16px"></label><button type="submit" style="padding:12px 20px">Sign in</button><p id="boAdminLoginStatus" aria-live="polite"></p></form>';
     main.prepend(gate);
+    const adminSections=[...main.querySelectorAll(':scope > section')];
+    adminSections.forEach(section=>{section.hidden=true;});
     const stats=document.getElementById('adminStatsGrid');
     const panel=document.getElementById('boAdminDataPanel');
     const registrationPanel=document.getElementById('boRegistrationPanel');
     if(stats)stats.hidden=true;if(panel)panel.hidden=true;if(registrationPanel)registrationPanel.hidden=true;
+    gate.style.margin='48px auto';
+    gate.style.boxShadow='0 18px 50px rgba(0,0,0,.28)';
+    gate.style.minHeight='280px';
+    gate.querySelector('h2').textContent='Welcome back, Administrator';
+    gate.querySelector('form button').style.cssText='width:100%;padding:14px 20px;background:#d6af39;color:#171512;border:0;border-radius:8px;font-weight:800;cursor:pointer';
     async function openDashboard(){
       const allowed=await window.BO_DB.isAdmin();
       if(!allowed)return false;
-      gate.hidden=true;if(stats)stats.hidden=false;if(panel)panel.hidden=false;if(registrationPanel)registrationPanel.hidden=false;
+      gate.hidden=true;adminSections.forEach(section=>{section.hidden=false;});if(stats)stats.hidden=false;if(panel)panel.hidden=false;if(registrationPanel)registrationPanel.hidden=false;
       const [regs,vols,dons,msgs,briefs]=await Promise.all([
         client.from('registrations').select('*',{count:'exact',head:true}),
         client.from('volunteer_applications').select('*',{count:'exact',head:true}),
@@ -238,7 +245,14 @@
       catch(err){showStatus(status,err.message||'Sign in failed.','error');}
       finally{b.disabled=false;b.textContent='Sign in';}
     });
-    try{await openDashboard();}catch(error){console.error('Admin dashboard:',error);showStatus(document.getElementById('boAdminLoginStatus'),error.message,'error');}
+    try {
+      // Always require a fresh admin sign-in on each visit, even if this browser
+      // previously saved a Supabase session.
+      await client.auth.signOut();
+    } catch (error) {
+      console.error('Could not clear the previous admin session:', error);
+      showStatus(document.getElementById('boAdminLoginStatus'),'Please refresh this page and try again.','error');
+    }
   }
   function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 })();
