@@ -11,7 +11,7 @@
     async insert(table, payload) {
       const { error } = await client.from(table).insert(payload);
       if (error) throw error;
-      return data;
+      return true;
     },
     async isAdmin() {
       const { data: { user } } = await client.auth.getUser();
