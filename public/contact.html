@@ -263,6 +263,54 @@
       </div>
     </section>
 
+
+    <section class="section" aria-labelledby="online-forms">
+      <div class="section-intro">
+        <p class="eyebrow">Send a request</p>
+        <h2 id="online-forms">Connect with Black Organization</h2>
+        <p>Use the forms below to send a message, apply to volunteer, or register a support pledge. Submissions are securely saved for the team.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h3>Send a message</h3>
+          <form data-form-type="contact">
+            <label>Name<input name="name" type="text" required autocomplete="name"></label>
+            <label>Email<input name="email" type="email" required autocomplete="email"></label>
+            <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+            <label>Subject<input name="subject" type="text"></label>
+            <label>Message<textarea name="message" required rows="4"></textarea></label>
+            <button class="cta" type="submit">Send message</button>
+            <p id="contactStatus" class="note" aria-live="polite"></p>
+          </form>
+        </article>
+        <article class="card">
+          <h3>Volunteer with us</h3>
+          <form data-form-type="volunteer">
+            <label>Name<input name="name" type="text" required autocomplete="name"></label>
+            <label>Email<input name="email" type="email" required autocomplete="email"></label>
+            <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+            <label>Area of focus<input name="focus" type="text" required placeholder="e.g. education, technology, events"></label>
+            <label>How would you like to help?<textarea name="interest" required rows="4"></textarea></label>
+            <button class="cta" type="submit">Apply to volunteer</button>
+            <p id="volunteerStatus" class="note" aria-live="polite"></p>
+          </form>
+        </article>
+        <article class="card">
+          <h3>Register a support pledge</h3>
+          <p class="note">This records your intention to support Black Organization. It does not charge you or confirm a payment.</p>
+          <form data-form-type="donation">
+            <label>Name<input name="name" type="text" required autocomplete="name"></label>
+            <label>Email<input name="email" type="email" required autocomplete="email"></label>
+            <label>Amount (NGN)<input name="amount" type="number" min="1" step="1" required></label>
+            <input name="currency" type="hidden" value="NGN">
+            <label>Purpose<input name="purpose" type="text" placeholder="General support"></label>
+            <button class="cta" type="submit">Record pledge</button>
+            <p id="donationStatus" class="note" aria-live="polite"></p>
+          </form>
+        </article>
+      </div>
+    </section>
+
     <section class="closing" aria-labelledby="closing-title">
       <h2 id="closing-title">Have something in mind?</h2>
       <p>Every useful connection starts with a conversation. Tell us what you would like to ask, share, or explore with Black Organization.</p>
@@ -302,5 +350,7 @@
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
   </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+<script src="/assets/js/bo-supabase.js"></script>
 </body>
 </html>
