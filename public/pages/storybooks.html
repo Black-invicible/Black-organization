@@ -113,7 +113,7 @@ async function publishStory(){
   const {data,error}=await window.BO_DB.client.from("stories").insert({
    title,author_name:"Community Author",audience:storyAudience.value,genre:storyGenre.value,
    summary:content.slice(0,150),content_text:content,content_html:"",status:"pending"
-  }).select().single();
+  });
   if(error)throw error;
   toast("Story submitted for review. It will appear after approval.");
   storyTitle.value="";editor.innerHTML="";updateCount();
