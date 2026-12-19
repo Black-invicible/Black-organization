@@ -546,48 +546,8 @@
     </main>
   </div>
 
-  <script>
-    const form = document.getElementById('registrationForm');
-    const statusBox = document.getElementById('formStatus');
-    const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:5000' : '';
-
-    function setStatus(message, type) {
-      statusBox.textContent = message;
-      statusBox.className = 'status ' + type;
-    }
-
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault();
-
-      const formData = new FormData(form);
-      const payload = Object.fromEntries(formData.entries());
-      payload.consent = !!payload.consent;
-
-      try {
-        setStatus('Saving your registration...', 'success');
-
-        const response = await fetch(`${API_BASE}/api/registrations`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || 'Registration failed.');
-        }
-
-        setStatus('Registration saved successfully.', 'success');
-        form.reset();
-      } catch (error) {
-        setStatus(error.message || 'Unable to save registration right now.', 'error');
-      }
-    });
-  </script>
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/bo-supabase.js"></script>
 <script>
 (function () {
   if (window.__BLACK_ORG_AI_EMBED__) return;
