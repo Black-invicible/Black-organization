@@ -580,7 +580,7 @@
           <div class="info-row"><div class="label">Studio</div><div class="val">Road 10, Atlantic Garden Estate, General Paints, Lekki-Epe Expressway, Lagos, Nigeria</div></div>
         </div>
       </div>
-      <form class="contact-form reveal" onsubmit="return handleSubmit(event)">
+      <form class="contact-form reveal" data-bo-service-form="oworldtech">
         <div class="field">
           <label for="name">Name</label>
           <input id="name" type="text" placeholder="Your full name" required>
@@ -627,12 +627,7 @@
   navToggle.addEventListener('click', () => navLinks.classList.toggle('open'));
   navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navLinks.classList.remove('open')));
 
-  function handleSubmit(e){
-    e.preventDefault();
-    document.getElementById('formNote').textContent = 'Thanks — your brief has been noted. This is a demo form.';
-    e.target.reset();
-    return false;
-  }
+
 
   const revealEls = document.querySelectorAll('.reveal');
   const io = new IntersectionObserver((entries) => {
@@ -686,5 +681,7 @@
   <a href="register.html" style="color:#e8cc7c;text-decoration:none;">Register</a>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/bo-supabase.js"></script>
 </body>
 </html>
