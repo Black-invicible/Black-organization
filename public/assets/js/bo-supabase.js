@@ -179,10 +179,34 @@
           const value=col==='created_at'&&item[col]?new Date(item[col]).toLocaleString():item[col];
           return '<td>'+esc(value===null||value===undefined?'—':value)+'</td>';
         }).join('')+(table==='stories'?'<td><button type="button" data-bo-story-id="'+esc(item.id)+'" data-bo-story-status="published">Publish</button> <button type="button" data-bo-story-id="'+esc(item.id)+'" data-bo-story-status="rejected">Reject</button></td>':'')+'</tr>').join('');
-        recordsMarkup += '<div class="data-table-wrap" style="margin-top:24px"><h2>'+esc(label)+'</h2><div class="table-wrap"><table><thead><tr>'+headers+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+(columns.length+(table==='stories'?1:0))+'">No records yet.</td></tr>')+'</tbody></table></div></div>';
+        const registrationTools = table==='registrations' ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><input id="boRegistrationSearch" type="search" placeholder="Search name, email, country or phone" aria-label="Search registrations" style="flex:1;min-width:220px;padding:12px;border:1px solid #b99a43;border-radius:8px"><button id="boExportRegistrations" type="button" style="padding:12px 16px;border-radius:8px">Export visible CSV</button></div>' : '';\n        const tableId = table==='registrations' ? ' id="boRegistrationsTable"' : '';\n        recordsMarkup += '<div class="data-table-wrap" style="margin-top:24px"><h2>'+esc(label)+'</h2>'+registrationTools+'<div class="table-wrap"><table'+tableId+'><thead><tr>'+headers+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+(columns.length+(table==='stories'?1:0))+'">No records yet.</td></tr>')+'</tbody></table></div></div>';
       }
       recordsMarkup += '</div>';
       if(panel && !document.getElementById('boAdminRecords')) panel.insertAdjacentHTML('beforeend',recordsMarkup);
+      const registrationSearch=document.getElementById('boRegistrationSearch');
+      const registrationTable=document.getElementById('boRegistrationsTable');
+      if(registrationSearch && registrationTable && !registrationSearch.dataset.bound){
+        registrationSearch.dataset.bound='1';
+        registrationSearch.addEventListener('input',()=>{
+          const term=registrationSearch.value.trim().toLowerCase();
+          registrationTable.querySelectorAll('tbody tr').forEach(row=>{
+            row.hidden=!!term && !row.textContent.toLowerCase().includes(term);
+          });
+        });
+      }
+      const exportButton=document.getElementById('boExportRegistrations');
+      if(exportButton && registrationTable && !exportButton.dataset.bound){
+        exportButton.dataset.bound='1';
+        exportButton.addEventListener('click',()=>{
+          const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+          const lines=[...registrationTable.querySelectorAll('tr')].filter(row=>!row.hidden).map(row=>[...row.querySelectorAll('th,td')].map(cell=>csvCell(cell.textContent.trim())).join(','));
+          const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+          const url=URL.createObjectURL(blob);
+          const link=document.createElement('a');
+          link.href=url;link.download='black-organization-registrations.csv';
+          document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+        });
+      }
       const moderationPanel=document.getElementById('boAdminRecords');
       if(moderationPanel && !moderationPanel.dataset.bound){
         moderationPanel.dataset.bound='1';
