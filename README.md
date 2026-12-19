@@ -1,67 +1,59 @@
 # Black Organization
 
-This project is a full-stack business website and backend for Black Organization, built with Express and MongoDB.
+Black Organization is a connected multi-page digital network. The individual HTML experiences remain independently addressable, while a shared BO Network launcher gives visitors a consistent way to move between projects, companies, learning resources and tools.
 
-## Features
+## Current preview
 
-- Live Express server for the website and API
-- MongoDB-backed data storage for registrations, contact messages, company records, volunteers, and donations
-- Admin dashboard showing count totals and full saved record tables
-- Static HTML pages served from the repo root and `public/` folder
-- Production-ready setup using environment variables and a health endpoint
+- Preview: https://preview.blackorganization.org
+- Worker: `black-organization-site`
+- Database: Cloudflare D1 (`black-organization-db`)
+- Deployment source: `src/index.js`
+- Wrangler configuration: `wrangler.jsonc`
 
-## Project structure
+## Architecture
 
-- `server.js` — app entry point and server configuration
-- `routes/` — API routes for registration and company data
-- `models/` — MongoDB schemas and models
-- `public/` — frontend pages and shared scripts
-- `blackorganization.html` — main landing page
-- `register.html` — membership registration page
+- Cloudflare Worker serves the site and routes clean URLs such as `/`, `/about`, `/programs`, `/contact`, `/register` and `/admin`.
+- The Worker serves the existing HTML pages from this repository and adds the shared BO Network navigation/search launcher to HTML responses.
+- Cloudflare D1 stores membership registrations, contact messages, volunteer interests, donation pledges, companies and the page directory.
+- The original HTML experiences are retained; the shared navigation connects them rather than flattening them into one generic page.
 
-## Local setup
+## D1 tables
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+- `site_pages` — searchable page directory (48 catalogued project pages).
+- `companies` — organization/company directory.
+- `registrations` — membership registration submissions.
+- `contacts` — contact messages.
+- `volunteers` — volunteer interest submissions.
+- `donations` — support pledges. A pledge is recorded as pending; this endpoint does not process payments.
 
-2. Create your environment file from the example:
-   ```bash
-   cp .env.example .env
-   ```
+## API
 
-3. Update `MONGODB_URI` in `.env` for your MongoDB instance.
+- `GET /health` — Worker and database health.
+- `GET /api/pages` — searchable page directory data.
+- `GET /api/companies` — company directory.
+- `GET /api/stats` — aggregate record counts only.
+- `POST /api/registrations` — save a membership registration.
+- `POST /api/contact` — save a contact message.
+- `POST /api/volunteer` — save a volunteer interest form.
+- `POST /api/donations` — save a donation/support pledge (no payment processing).
 
-4. Start the app:
-   ```bash
-   npm start
-   ```
+The admin API intentionally does not expose personal records publicly. Add an authenticated admin identity layer before enabling private record browsing.
 
-5. Open the app in a browser:
-   - Home: `http://localhost:5000/`
-   - Register: `http://localhost:5000/register`
-   - Admin: `http://localhost:5000/admin`
+## Development
 
-## Production deployment
+The Worker is configured in `wrangler.jsonc`. Use Wrangler for local development and deployment when working from a machine with Node.js installed:
 
-For deployment on Render, Railway, Fly.io, or a Node host, set:
+```bash
+npm install
+npx wrangler dev
+npx wrangler deploy
+```
 
-- `PORT`
-- `NODE_ENV=production`
-- `MONGODB_URI`
+The D1 binding is named `DB`. Keep database credentials and any future admin secrets out of source control.
 
-Use MongoDB Atlas or another managed MongoDB service for the database.
+## Safety and deployment notes
 
-## API endpoints
-
-- `GET /health`
-- `GET /api/stats`
-- `GET /api/admin`
-- `GET /api/companies`
-- `POST /api/companies`
-- `GET /api/registrations`
-- `POST /api/registrations`
-- `POST /api/contact`
-- `POST /api/volunteer`
-- `POST /api/donations`
+- Work is being developed on `reorganization/audit-cleanup`; `main` remains untouched until review.
+- The preview hostname is separate from the main website hostname.
+- The existing Strimmer Worker and Brevo email DNS records are separate services and must not be changed as part of this site.
+- Do not publish the `CREDENTIALS` file. If it contains real credentials, rotate them; deleting a tracked file does not erase its Git history.
