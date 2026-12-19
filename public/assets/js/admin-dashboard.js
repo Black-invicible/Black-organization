@@ -1,5 +1,5 @@
 (() => {
-  const API_BASE = (window.BLACK_ORG_API_BASE || '').replace(/\\/$/, '');
+  const API_BASE = (window.BLACK_ORG_API_BASE || '').replace(/\/$/, '');
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const setText = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
   async function loadDashboard() {
