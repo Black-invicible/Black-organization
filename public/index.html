@@ -152,6 +152,24 @@
     .footer-copy { max-width: 520px; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 16px 22px; margin-top: 18px; font-size: .92rem; }
     .copyright { margin-top: 26px; font-size: .85rem; color: #978d7e; }
+
+    .directory-tools { display:grid; gap:14px; margin:24px 0 16px; }
+    .directory-search-label { color:var(--gold-soft); font-weight:700; font-size:.9rem; }
+    #network-search { width:100%; padding:16px 18px; color:var(--ivory); background:#171512; border:1px solid rgba(214,175,57,.35); border-radius:12px; font:inherit; }
+    #network-search:focus { outline:2px solid var(--gold-soft); outline-offset:2px; }
+    .network-categories { display:flex; flex-wrap:wrap; gap:8px; }
+    .network-filter { border:1px solid var(--line); background:#171512; color:var(--muted); border-radius:999px; padding:9px 14px; cursor:pointer; font:inherit; font-size:.85rem; }
+    .network-filter[aria-pressed="true"], .network-filter:hover { color:#140f0a; background:var(--gold); border-color:var(--gold); }
+    .network-count { color:var(--muted); font-size:.9rem; margin:12px 0; }
+    .network-directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:14px; }
+    .network-card { display:flex; flex-direction:column; gap:9px; padding:20px; min-height:190px; background:linear-gradient(145deg,#1d1915,#12110f); border:1px solid var(--line); border-radius:16px; transition:transform .2s,border-color .2s; }
+    .network-card:hover { transform:translateY(-3px); border-color:rgba(214,175,57,.65); }
+    .network-card .network-tag { color:var(--gold-soft); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; font-weight:700; }
+    .network-card h3 { margin:0; font-size:1.1rem; }
+    .network-card p { color:var(--muted); margin:0; font-size:.92rem; flex:1; }
+    .network-card a { color:var(--gold-soft); font-weight:700; font-size:.9rem; }
+    .network-empty { grid-column:1/-1; color:var(--muted); padding:25px; border:1px dashed var(--line); border-radius:14px; }
+
     @media (max-width: 780px) {
       .nav { align-items: flex-start; flex-direction: column; padding: 14px 0; gap: 13px; }
       .nav-links { gap: 12px 16px; }
@@ -287,17 +305,14 @@
         <h2 id="ecosystem-title">Explore the wider Black Organization ecosystem.</h2>
         <p class="section-intro">The network brings together projects with different interests, from education and creative work to commerce and digital connection. Explore the areas below to find the ones that match what you are looking for.</p>
       </div>
-      <div class="dir" aria-label="Black Organization projects and related websites">
-        <a href="/black-fashion.html">Black Fashion</a>
-        <a href="/black-academy.html">Black Academy</a>
-        <a href="/black-house.html">Black House</a>
-        <a href="/DSW.html">Designwurld</a>
-        <a href="/calculus.html">Calculus</a>
-        <a href="/dc.html">DC</a>
-        <a href="/coco-pillars.html">Coco Pillars</a>
-        <a href="/artcraftdesign%20(2).html">Artcraft Design</a>
-        <a href="/chat%20black.html">Chat Black</a>
-        <a href="/black-store.html">Black Store</a>
+      <div class="directory-tools">
+        <label class="directory-search-label" for="network-search">Search the network</label>
+        <input id="network-search" type="search" placeholder="Search companies, projects and services..." autocomplete="off">
+        <div id="network-categories" class="network-categories" aria-label="Filter by category"></div>
+      </div>
+      <p id="network-count" class="network-count" aria-live="polite">Loading the full network directory…</p>
+      <div id="network-directory" class="network-directory" aria-label="Black Organization companies, projects and services">
+        <noscript>Enable JavaScript to browse the full network directory.</noscript>
       </div>
     </section>
 
@@ -361,5 +376,54 @@
       <p class="copyright">© 2026 Black Organization. All rights reserved.</p>
     </div>
   </footer>
+
+<script>
+(() => {
+  const directory = document.getElementById('network-directory');
+  const search = document.getElementById('network-search');
+  const categories = document.getElementById('network-categories');
+  const count = document.getElementById('network-count');
+  if (!directory || !search || !categories || !count) return;
+  let pages = [];
+  let activeCategory = 'All';
+  const safe = value => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const makeHref = path => '/' + String(path || '').split('/').map(encodeURIComponent).join('/');
+  function render() {
+    const term = search.value.trim().toLowerCase();
+    const filtered = pages.filter(page =>
+      (activeCategory === 'All' || page.category === activeCategory) &&
+      [page.title,page.category,page.description,page.path].join(' ').toLowerCase().includes(term)
+    );
+    count.textContent = 'Showing ' + filtered.length + ' of ' + pages.length + ' network pages';
+    directory.innerHTML = filtered.length ? filtered.map(page =>
+      '<article class="network-card"><span class="network-tag">' + safe(page.category) + '</span><h3>' + safe(page.title) + '</h3><p>' + safe(page.description) + '</p><a href="' + safe(makeHref(page.path)) + '">Explore this page ↗</a></article>'
+    ).join('') : '<div class="network-empty">No matching pages found. Try another search or category.</div>';
+  }
+  function renderFilters() {
+    const values = ['All', ...new Set(pages.map(page => page.category).filter(Boolean))].sort((a,b) => a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b));
+    categories.innerHTML = values.map(value => '<button type="button" class="network-filter" data-category="' + safe(value) + '" aria-pressed="' + (value === activeCategory) + '">' + safe(value) + '</button>').join('');
+    categories.addEventListener('click', event => {
+      const button = event.target.closest('button[data-category]');
+      if (!button) return;
+      activeCategory = button.dataset.category;
+      renderFilters();
+      render();
+    }, {once:true});
+  }
+  search.addEventListener('input', render);
+  fetch('/api/pages', {headers:{'accept':'application/json'}})
+    .then(response => { if (!response.ok) throw new Error('Directory unavailable'); return response.json(); })
+    .then(data => {
+      pages = Array.isArray(data) ? data.filter(item => item && item.path && item.title) : [];
+      if (!pages.length) throw new Error('No directory records');
+      renderFilters();
+      render();
+    })
+    .catch(() => {
+      count.textContent = 'The network directory could not load right now.';
+      directory.innerHTML = '<div class="network-empty">Please refresh this page in a moment. The directory is connected to the Black Organization database.</div>';
+    });
+})();
+</script>
 </body>
 </html>
