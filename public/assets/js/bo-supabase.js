@@ -175,15 +175,29 @@
       for (const [label, table, columns] of recordSets) {
         const result = await client.from(table).select('*').order('created_at',{ascending:false}).limit(100);
         if (result.error) throw result.error;
-        const headers = columns.map(col=>'<th>'+esc(col)+'</th>').join('');
+        const headers = columns.map(col=>'<th>'+esc(col)+'</th>').join('')+(table==='stories'?'<th>Moderation</th>':'');
         const rows = (result.data||[]).map(item=>'<tr>'+columns.map(col=>{
           const value=col==='created_at'&&item[col]?new Date(item[col]).toLocaleString():item[col];
           return '<td>'+esc(value===null||value===undefined?'—':value)+'</td>';
-        }).join('')+'</tr>').join('');
-        recordsMarkup += '<div class="data-table-wrap" style="margin-top:24px"><h2>'+esc(label)+'</h2><div class="table-wrap"><table><thead><tr>'+headers+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+columns.length+'">No records yet.</td></tr>')+'</tbody></table></div></div>';
+        }).join('')+(table==='stories'?'<td><button type="button" data-bo-story-id="'+esc(item.id)+'" data-bo-story-status="published">Publish</button> <button type="button" data-bo-story-id="'+esc(item.id)+'" data-bo-story-status="rejected">Reject</button></td>':'')+'</tr>').join('');
+        recordsMarkup += '<div class="data-table-wrap" style="margin-top:24px"><h2>'+esc(label)+'</h2><div class="table-wrap"><table><thead><tr>'+headers+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+(columns.length+(table==='stories'?1:0))+'">No records yet.</td></tr>')+'</tbody></table></div></div>';
       }
       recordsMarkup += '</div>';
       if(panel && !document.getElementById('boAdminRecords')) panel.insertAdjacentHTML('beforeend',recordsMarkup);
+      const moderationPanel=document.getElementById('boAdminRecords');
+      if(moderationPanel && !moderationPanel.dataset.bound){
+        moderationPanel.dataset.bound='1';
+        moderationPanel.addEventListener('click',async event=>{
+          const button=event.target.closest('[data-bo-story-id][data-bo-story-status]');
+          if(!button)return;
+          button.disabled=true;
+          try{
+            const {error}=await client.from('stories').update({status:button.dataset.boStoryStatus}).eq('id',button.dataset.boStoryId);
+            if(error)throw error;
+            location.reload();
+          }catch(error){alert(error.message||'Unable to update story status.');button.disabled=false;}
+        });
+      }
       return true;
     }
     document.getElementById('boAdminLogin').addEventListener('submit',async e=>{
