@@ -66,7 +66,7 @@
     if (type === 'donation') return { name:p.name||'', email:p.email||'', amount:Number(p.amount), currency:p.currency||'NGN', purpose:p.purpose||'General support' };
     return p;
   }
-  document.addEventListener('DOMContentLoaded', () => {
+  function initBO() {
     const forms = [...document.querySelectorAll('form[data-form-type]')];
     const registration = document.getElementById('registrationForm');
     if (registration && !registration.dataset.boBound) {
@@ -129,7 +129,12 @@
     if (document.body && (location.pathname === '/bo-control-7f3c9a2d.html')) {
       setupAdmin();
     }
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBO, { once: true });
+  } else {
+    initBO();
+  }
 
   async function setupAdmin() {
     const main=document.querySelector('main');
