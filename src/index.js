@@ -47,7 +47,25 @@ const PAGES = [
   {path:'the-cup.html',title:'The Cup',category:'Commerce & Services',description:'Food, beverage and hospitality concept.'},
   {path:'videoaudiolinks (1).html',title:'Video & Audio Links',category:'Media & Publishing',description:'Audio and video media resources.'},
   {path:'zagas-united.html',title:'Zagas United',category:'Sports & Community',description:'Sports and community initiative.'}
-];
+,
+  {path:"blackorganization.html",title:"Black Organization Main Page",category:"Organization",description:"The Black Organization overview and information page."},
+  {path:"index.html",title:"Root Index Page",category:"Organization",description:"The original root-level homepage file."},
+  {path:"public/DSW.html",title:"Designwurld — Public Edition",category:"Creative & Design",description:"Public-folder version of the Designwurld page."},
+  {path:"public/about.html",title:"About Black Organization",category:"Organization",description:"Background, mission and information about the organization."},
+  {path:"public/admin.html",title:"Administration Dashboard Page",category:"Organization",description:"Administrative interface page. Access should be restricted."},
+  {path:"public/artcraftdesign (2).html",title:"Artcraft Design — Public Edition",category:"Creative & Design",description:"Public-folder version of the Artcraft Design page."},
+  {path:"public/black-academy.html",title:"Black Academy — Public Edition",category:"Education & Creativity",description:"Public-folder version of the Black Academy page."},
+  {path:"public/black-fashion.html",title:"Black Fashion — Public Edition",category:"Fashion & Lifestyle",description:"Public-folder version of the Black Fashion page."},
+  {path:"public/black-house.html",title:"Black House — Public Edition",category:"Business & Enterprise",description:"Public-folder version of the Black House page."},
+  {path:"public/black-store.html",title:"Black Store — Public Edition",category:"Commerce & Services",description:"Public-folder version of the Black Store page."},
+  {path:"public/calculus.html",title:"Calculus — Public Edition",category:"Education & Creativity",description:"Public-folder version of the Calculus learning page."},
+  {path:"public/chat black.html",title:"Chat Black — Public Edition",category:"Technology & Digital",description:"Public-folder version of the Chat Black page."},
+  {path:"public/coco-pillars.html",title:"Coco Pillars — Public Edition",category:"Business & Enterprise",description:"Public-folder version of the Coco Pillars page."},
+  {path:"public/contact.html",title:"Contact Black Organization",category:"Organization",description:"Contact details and ways to reach the organization."},
+  {path:"public/dc.html",title:"DC — Public Edition",category:"Creative & Design",description:"Public-folder version of the DC creative project."},
+  {path:"public/index.html",title:"Public Homepage File",category:"Organization",description:"The deployed public homepage source file."},
+  {path:"public/programs.html",title:"Programs and Initiatives",category:"Education & Creativity",description:"Programs and initiatives across the network."},
+  {path:"public/register.html",title:"Public Registration Page",category:"Organization",description:"Public-folder version of the membership registration page."}];
 
 const ROOT = 'https://raw.githubusercontent.com/Black-invicible/Black-organization/reorganization/audit-cleanup/';
 const PAGE_PATHS = new Set(PAGES.map(p => p.path));
@@ -63,7 +81,9 @@ async function api(request, env, url) {
   try {
     if (method === 'GET' && path === '/api/pages') {
       const {results=[]} = await env.DB.prepare('SELECT path,title,category,description FROM site_pages ORDER BY category,title').all();
-      return json(results);
+      const catalogue = new Map(results.map(page => [page.path,page]));
+      for (const page of PAGES) catalogue.set(page.path, {...catalogue.get(page.path),...page});
+      return json([...catalogue.values()].sort((a,b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title)));
     }
     if (method === 'GET' && path === '/api/companies') {
       const {results=[]} = await env.DB.prepare('SELECT id,name,category,description,website,created_at FROM companies ORDER BY name').all();
