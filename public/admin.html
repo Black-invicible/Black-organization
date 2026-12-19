@@ -1,93 +1,122 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const forms = document.querySelectorAll('form[data-form-type]');
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard | Black Organization</title>
+    <meta name="description" content="View community metrics and database entries for the Black Organization site." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav">
+        <a class="brand" href="/">
+          <span class="brand-mark">B</span>
+          <span>Black Organization</span>
+        </a>
 
-  forms.forEach((form) => {
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href="/">Home</a>
+          <a href="/about">About</a>
+          <a href="/programs">Programs</a>
+          <a href="/contact">Contact</a>
+          <a href="/admin">Admin</a>
+        </nav>
 
-      const type = form.dataset.formType;
-      const status = document.getElementById(`${type}Status`);
-      const submitButton = form.querySelector('button[type="submit"]');
-      const payload = Object.fromEntries(new FormData(form).entries());
+        <a class="button button-primary" href="/contact">Join the Movement</a>
+      </div>
+    </header>
 
-      if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.textContent = 'Saving...';
-      }
+    <main>
+      <section class="page-hero section-dark">
+        <div class="container narrow">
+          <p class="eyebrow">ADMIN DASHBOARD</p>
+          <h1>Community insights and saved records.</h1>
+        </div>
+      </section>
 
-      if (status) {
-        status.textContent = 'Saving...';
-        status.className = 'form-status';
-      }
-
-      try {
-        const endpoint =
-          type === 'contact'
-            ? '/api/contact'
-            : type === 'volunteer'
-              ? '/api/volunteer'
-              : type === 'donation'
-                ? '/api/donations'
-                : '/api/registrations';
-
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || 'Request failed.');
-        }
-
-        if (status) {
-          status.textContent = data.message || 'Saved successfully.';
-          status.className = 'form-status success';
-        }
-
-        form.reset();
-      } catch (error) {
-        if (status) {
-          status.textContent = error.message || 'Something went wrong.';
-          status.className = 'form-status error';
-        }
-      } finally {
-        if (submitButton) {
-          submitButton.disabled = false;
-          submitButton.textContent = form.dataset.formType === 'donation' ? 'Support the Cause' : form.dataset.formType === 'volunteer' ? 'Join as Volunteer' : form.dataset.formType === 'contact' ? 'Send Message' : 'Register Now';
-        }
-      }
-    });
-  });
-
-  const dashboard = document.getElementById('dashboardStats');
-  if (dashboard) {
-    fetch('/api/stats')
-      .then((response) => response.json())
-      .then((stats) => {
-        dashboard.innerHTML = `
+      <section class="section light">
+        <div class="container admin-grid" id="adminStatsGrid">
           <div class="admin-card">
-            <span>Registrations</span>
-            <strong>${stats.registrations || 0}</strong>
+            <span>Total Members</span>
+            <strong id="adminMembers">--</strong>
+          </div>
+          <div class="admin-card">
+            <span>Volunteer Signups</span>
+            <strong id="adminVolunteers">--</strong>
+          </div>
+          <div class="admin-card">
+            <span>Donation Records</span>
+            <strong id="adminDonations">--</strong>
           </div>
           <div class="admin-card">
             <span>Messages</span>
-            <strong>${stats.contacts || 0}</strong>
+            <strong id="adminMessages">--</strong>
           </div>
-          <div class="admin-card">
-            <span>Volunteers</span>
-            <strong>${stats.volunteers || 0}</strong>
+        </div>
+      </section>
+
+      <section class="section dark-alt">
+        <div class="container table-panel">
+          <h2>Latest contact submissions</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Message</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTableBody">
+                <tr>
+                  <td colspan="5">Loading records...</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-          <div class="admin-card">
-            <span>Donations</span>
-            <strong>${stats.donations || 0}</strong>
-          </div>
-        `;
-      })
-      .catch(() => {
-        dashboard.innerHTML = '<div class="admin-card"><span>Stats</span><strong>Unavailable</strong></div>';
-      });
-  }
-});
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <a class="brand footer-brand" href="/">
+            <span class="brand-mark">B</span>
+            <span>Black Organization</span>
+          </a>
+          <p>Building empowered communities through leadership, opportunity, and care.</p>
+        </div>
+
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="/about">About</a></li>
+            <li><a href="/programs">Programs</a></li>
+            <li><a href="/contact">Contact</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Connect</h4>
+          <ul>
+            <li><a href="mailto:hello@blackorganization.org">hello@blackorganization.org</a></li>
+            <li><a href="tel:+1234567890">(123) 456-7890</a></li>
+            <li>Atlanta, GA</li>
+          </ul>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        <p>© 2026 Black Organization. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="/script.js"></script>
+  </body>
+</html>

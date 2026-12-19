@@ -1,67 +1,30 @@
 # Black Organization
 
-This project is a full-stack business website and backend for Black Organization, built with Express and MongoDB.
-
-## Features
-
-- Live Express server for the website and API
-- MongoDB-backed data storage for registrations, contact messages, company records, volunteers, and donations
-- Admin dashboard showing count totals and full saved record tables
-- Static HTML pages served from the repo root and `public/` folder
-- Production-ready setup using environment variables and a health endpoint
+Black Organization's public website and API.
 
 ## Project structure
 
-- `server.js` — app entry point and server configuration
-- `routes/` — API routes for registration and company data
-- `models/` — MongoDB schemas and models
-- `public/` — frontend pages and shared scripts
-- `blackorganization.html` — main landing page
-- `register.html` — membership registration page
+- `public/` — website files published by GitHub Pages.
+- `public/pages/` — organized copies of secondary company, programme and project pages. Existing root-level copies are retained for compatibility with older links.
+- `public/assets/css/` and `public/assets/js/` — shared frontend assets.
+- `backend/` — Express API, MongoDB models, routes and dependencies.
+- `tools/` — project utility scripts.
+- `.env.example` — backend environment-variable template.
 
-## Local setup
+## Website deployment
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+GitHub Pages publishes only `public/` using `.github/workflows/pages.yml`. GitHub Pages serves static files; it does not run Node.js or the API.
 
-2. Create your environment file from the example:
-   ```bash
-   cp .env.example .env
-   ```
+## Run the API locally
 
-3. Update `MONGODB_URI` in `.env` for your MongoDB instance.
+1. Install Node.js 18 or newer.
+2. Open a terminal in `backend/` and run `npm install`.
+3. Create `backend/.env` and set `MONGODB_URI` and `PORT=5000`.
+4. Run `npm start`.
+5. Check `/health`; API routes are under `/api`.
 
-4. Start the app:
-   ```bash
-   npm start
-   ```
+For deployment, use a Node.js host and set `MONGODB_URI` and `PORT`. When the website and API are hosted separately, frontend forms must use the deployed API origin.
 
-5. Open the app in a browser:
-   - Home: `http://localhost:5000/`
-   - Register: `http://localhost:5000/register`
-   - Admin: `http://localhost:5000/admin`
+## Security
 
-## Production deployment
-
-For deployment on Render, Railway, Fly.io, or a Node host, set:
-
-- `PORT`
-- `NODE_ENV=production`
-- `MONGODB_URI`
-
-Use MongoDB Atlas or another managed MongoDB service for the database.
-
-## API endpoints
-
-- `GET /health`
-- `GET /api/stats`
-- `GET /api/admin`
-- `GET /api/companies`
-- `POST /api/companies`
-- `GET /api/registrations`
-- `POST /api/registrations`
-- `POST /api/contact`
-- `POST /api/volunteer`
-- `POST /api/donations`
+Never commit environment files, database credentials, API keys or production secrets. Rotate credentials that have previously been committed; deleting a file from the latest commit does not remove it from Git history.
