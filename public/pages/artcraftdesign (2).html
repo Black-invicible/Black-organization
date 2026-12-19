@@ -572,9 +572,19 @@
     let adminUnlocked = false;
 
     async function loadGallery() {
-      const { data, error } = await window.BO_DB.client.from('design_gallery').select('*').eq('is_published', true).order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data || []).map(item => ({ id:item.id,title:item.title,category:item.category,description:item.description,image:item.image_url||window.BO_DB.client.storage.from('bo-designs').getPublicUrl(item.image_path||'').data.publicUrl,likes:0 }));
+      const [designResult, likeResult] = await Promise.all([
+        window.BO_DB.client.from('design_gallery').select('*').eq('is_published', true).order('created_at', { ascending: false }),
+        window.BO_DB.client.from('design_likes').select('design_id')
+      ]);
+      if (designResult.error) throw designResult.error;
+      if (likeResult.error) throw likeResult.error;
+      const counts = {};
+      (likeResult.data || []).forEach(row => { counts[row.design_id] = (counts[row.design_id] || 0) + 1; });
+      return (designResult.data || []).map(item => ({
+        id:item.id,title:item.title,category:item.category,description:item.description,
+        image:item.image_url || window.BO_DB.client.storage.from('bo-designs').getPublicUrl(item.image_path || '').data.publicUrl,
+        likes:counts[item.id] || 0
+      }));
     }
 
     function saveGallery() { /* Gallery records are saved directly to Supabase. */ }
@@ -707,10 +717,17 @@
       if (likeButton) {
         const index = Number(likeButton.dataset.index);
         if (Number.isNaN(index)) return;
-        gallery[index].likes += 1;
-        saveGallery();
-        renderGallery();
-        showToast('Design liked.');
+        (async () => {
+          try {
+            let visitorId = localStorage.getItem('bo-design-visitor-id');
+            if (!visitorId) { visitorId = crypto.randomUUID(); localStorage.setItem('bo-design-visitor-id', visitorId); }
+            const item = gallery[index];
+            const { error } = await window.BO_DB.client.from('design_likes').insert({ design_id:item.id, visitor_id:visitorId });
+            if (error && error.code === '23505') { showToast('You have already liked this design.'); return; }
+            if (error) throw error;
+            item.likes += 1; renderGallery(); showToast('Design liked and saved.');
+          } catch (error) { showToast(error.message || 'Unable to save like.'); }
+        })();
         return;
       }
 
