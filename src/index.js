@@ -148,9 +148,11 @@ export default {
     const headers = new Headers(response.headers);
     headers.set('x-content-type-options','nosniff');
     headers.set('referrer-policy','strict-origin-when-cross-origin');
-    if ((headers.get('content-type') || '').includes('text/html')) {
+    const extension = requestedPath.split('.').pop().toLowerCase();
+    const contentTypes = {html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'application/javascript; charset=utf-8',json:'application/json; charset=utf-8',xml:'application/xml; charset=utf-8',txt:'text/plain; charset=utf-8',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',ico:'image/x-icon',pdf:'application/pdf',woff:'font/woff',woff2:'font/woff2'};
+    if (contentTypes[extension]) headers.set('content-type',contentTypes[extension]);
+    if (extension === 'html') {
       const html = await response.text();
-      headers.set('content-type','text/html; charset=utf-8');
       headers.set('cache-control','public, max-age=120');
       return new Response(injectNetwork(html),{status:response.status,headers});
     }
