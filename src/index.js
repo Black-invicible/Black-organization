@@ -133,8 +133,8 @@ export default {
     if (url.pathname.startsWith('/api/') || url.pathname === '/health') return api(request, env, url);
     const aliases = {'/':'/public/index.html','/index.html':'/public/index.html','/about':'/public/about.html','/programs':'/public/programs.html','/contact':'/public/contact.html','/register':'/register.html','/admin':'/public/admin.html'};
     if (aliases[url.pathname]) url.pathname = aliases[url.pathname];
-    const requestedPath = decodeURIComponent(url.pathname.replace(/^\\//,''));
-    const safeAsset = /^[a-zA-Z0-9_ .()\\-]+\\.(html|css|js|svg|png|jpg|jpeg|webp|ico|pdf|woff2?|txt|xml|json)$/i.test(requestedPath);
+    const requestedPath = decodeURIComponent(url.pathname.replace(/^\//,''));
+    const safeAsset = /^[a-zA-Z0-9_ .()\-]+\.(html|css|js|svg|png|jpg|jpeg|webp|ico|pdf|woff2?|txt|xml|json)$/i.test(requestedPath);
     if (!safeAsset || requestedPath.includes('..') || requestedPath.startsWith('.')) return new Response('Not found.',{status:404});
     const encodedPath = requestedPath.split('/').map(encodeURIComponent).join('/');
     let response;
