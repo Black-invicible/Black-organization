@@ -131,18 +131,18 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/') || url.pathname === '/health') return api(request, env, url);
-    const aliases = {'/':'/index.html','/about':'/about.html','/programs':'/programs.html','/contact':'/contact.html','/register':'/register.html','/admin':'/admin.html'};
+    const aliases = {'/':'/public/index.html','/index.html':'/public/index.html','/about':'/public/about.html','/programs':'/public/programs.html','/contact':'/public/contact.html','/register':'/register.html','/admin':'/public/admin.html'};
     if (aliases[url.pathname]) url.pathname = aliases[url.pathname];
-    const requestedPath = decodeURIComponent(url.pathname.replace(/^\//,''));
+    const requestedPath = decodeURIComponent(url.pathname.replace(/^\\//,''));
+    const safeAsset = /^[a-zA-Z0-9_ .()\\-]+\\.(html|css|js|svg|png|jpg|jpeg|webp|ico|pdf|woff2?|txt|xml|json)$/i.test(requestedPath);
+    if (!safeAsset || requestedPath.includes('..') || requestedPath.startsWith('.')) return new Response('Not found.',{status:404});
+    const encodedPath = requestedPath.split('/').map(encodeURIComponent).join('/');
     let response;
-    if (PAGE_PATHS.has(requestedPath)) {
-      response = await fetch(ROOT + requestedPath.split('/').map(encodeURIComponent).join('/'));
+    if (requestedPath.startsWith('public/')) {
+      response = await fetch(ROOT + encodedPath);
     } else {
-      response = await env.ASSETS.fetch(new Request(url.toString(), request));
-      if (!response.ok && /^[a-zA-Z0-9_ .()\-]+\.(html|css|js|svg|png|jpg|jpeg|webp|ico|pdf|woff2?)$/i.test(requestedPath)) {
-        response = await fetch(ROOT + requestedPath.split('/').map(encodeURIComponent).join('/'));
-        if (!response.ok) response = await fetch(ROOT + 'public/' + requestedPath.split('/').map(encodeURIComponent).join('/'));
-      }
+      response = await fetch(ROOT + encodedPath);
+      if (!response.ok) response = await fetch(ROOT + 'public/' + encodedPath);
     }
     if (!response || !response.ok) return new Response('Page not found.',{status:404,headers:{'content-type':'text/plain; charset=utf-8'}});
     const headers = new Headers(response.headers);
