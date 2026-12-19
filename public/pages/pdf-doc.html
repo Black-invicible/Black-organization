@@ -87,7 +87,7 @@ async function preview(id){
  const {data}=window.BO_DB.client.storage.from("bo-documents").getPublicUrl(d.file_path);
  currentUrl=data.publicUrl;
  if(d.type==="pdf")viewerBody.innerHTML=`<iframe src="${currentUrl}" title="PDF preview"></iframe>`;
- else if(d.type==="html"){const iframe=document.createElement("iframe");iframe.title="HTML preview";iframe.style.cssText="width:100%;height:100%;border:1px solid var(--line);background:#fff";viewerBody.innerHTML="";viewerBody.appendChild(iframe);const doc=iframe.contentDocument||iframe.contentWindow.document;const response=await fetch(currentUrl);const html=await response.text();doc.open();doc.write(html);doc.close();}
+ else if(d.type==="html"){const iframe=document.createElement("iframe");iframe.title="HTML preview";iframe.setAttribute("sandbox","");iframe.style.cssText="width:100%;height:100%;border:1px solid var(--line);background:#fff";viewerBody.innerHTML="";viewerBody.appendChild(iframe);const doc=iframe.contentDocument||iframe.contentWindow.document;const response=await fetch(currentUrl);const html=await response.text();doc.open();doc.write(html);doc.close();}
  else if(d.type==="docx"){try{const response=await fetch(currentUrl);const blob=await response.blob();let result=await mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});viewerBody.innerHTML='<div class="docpreview">'+result.value+'</div>';}catch(e){viewerBody.innerHTML='<div class="viewer-loading">DOCX preview failed. Use DOWNLOAD to open the original file.</div>';}}
  else viewerBody.innerHTML='<div class="viewer-loading">Legacy DOC preview depends on external document software. Use DOWNLOAD to open the original file.</div>';
 }
