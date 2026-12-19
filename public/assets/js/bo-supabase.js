@@ -9,7 +9,7 @@
   window.BO_DB = {
     client,
     async insert(table, payload) {
-      const { data, error } = await client.from(table).insert(payload).select().single();
+      const { error } = await client.from(table).insert(payload);
       if (error) throw error;
       return data;
     },
