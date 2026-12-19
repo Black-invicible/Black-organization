@@ -449,7 +449,8 @@
         <div class="admin-panel" id="adminPanel">
           <div class="field" style="margin-bottom: 12px;">
             <label for="adminPassword">Admin Lock</label>
-            <input id="adminPassword" type="password" placeholder="Enter admin password" />
+            <input id="adminEmail" type="email" placeholder="Administrator email" required />
+            <input id="adminPassword" type="password" placeholder="Administrator password" required />
           </div>
 
           <div id="adminFormWrapper" class="hidden">
@@ -508,8 +509,7 @@
   <div class="toast" id="toast">Design liked.</div>
 
   <script>
-    const ADMIN_PASSWORD = 'BOADMIN2026';
-    const storageKey = 'black-org-design-gallery';
+    
 
     const defaultDesigns = [
       {
@@ -566,27 +566,16 @@
     const toast = document.getElementById('toast');
     const fileInput = document.getElementById('designImageUpload');
 
-    let gallery = loadGallery();
+    let gallery = [];
     let adminUnlocked = false;
 
-    function loadGallery() {
-      const saved = localStorage.getItem(storageKey);
-      if (!saved) {
-        localStorage.setItem(storageKey, JSON.stringify(defaultDesigns));
-        return [...defaultDesigns];
-      }
-
-      try {
-        const parsed = JSON.parse(saved);
-        return Array.isArray(parsed) && parsed.length ? parsed : [...defaultDesigns];
-      } catch (error) {
-        return [...defaultDesigns];
-      }
+    async function loadGallery() {
+      const { data, error } = await window.BO_DB.client.from('design_gallery').select('*').eq('is_published', true).order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(item => ({ id:item.id,title:item.title,category:item.category,description:item.description,image:item.image_url||window.BO_DB.client.storage.from('bo-designs').getPublicUrl(item.image_path||'').data.publicUrl,likes:0 }));
     }
 
-    function saveGallery() {
-      localStorage.setItem(storageKey, JSON.stringify(gallery));
-    }
+    function saveGallery() { /* Gallery records are saved directly to Supabase. */ }
 
     function showToast(message) {
       toast.textContent = message;
@@ -594,19 +583,20 @@
       setTimeout(() => toast.classList.remove('show'), 1800);
     }
 
-    function unlockAdminPanel() {
-      const entered = adminPassword.value.trim();
-      if (entered !== ADMIN_PASSWORD) {
+    async function unlockAdminPanel() {
+      try {
+        const email = document.getElementById('adminEmail').value.trim();
+        await window.BO_DB.signIn(email, adminPassword.value);
+        adminUnlocked = true;
+        adminFormWrapper.classList.remove('hidden');
+        showToast('Administrator authenticated.');
+        return true;
+      } catch (error) {
         adminUnlocked = false;
         adminFormWrapper.classList.add('hidden');
-        showToast('Incorrect admin password.');
+        showToast(error.message || 'Administrator sign-in failed.');
         return false;
       }
-
-      adminUnlocked = true;
-      adminFormWrapper.classList.remove('hidden');
-      showToast('Admin unlocked.');
-      return true;
     }
 
     function resetAdminState() {
@@ -651,23 +641,11 @@
       const currentlyOpen = adminPanel.classList.contains('open');
       adminPanel.classList.toggle('open', !currentlyOpen);
       if (!currentlyOpen) {
-        adminPassword.focus();
+        document.getElementById('adminEmail').focus();
       }
     });
 
-    adminPassword.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        unlockAdminPanel();
-      }
-    });
-
-    adminPassword.addEventListener('input', () => {
-      const entered = adminPassword.value.trim();
-      if (entered === ADMIN_PASSWORD) {
-        unlockAdminPanel();
-      }
-    });
+    adminPassword.addEventListener('keydown', async (event) => { if (event.key === 'Enter') { event.preventDefault(); await unlockAdminPanel(); } });
 
     document.getElementById('cancelAdmin').addEventListener('click', () => {
       adminPanel.classList.remove('open');
@@ -678,7 +656,7 @@
       event.preventDefault();
 
       if (!adminUnlocked) {
-        const unlocked = unlockAdminPanel();
+        const unlocked = await unlockAdminPanel();
         if (!unlocked) return;
       }
 
@@ -700,16 +678,21 @@
         return;
       }
 
-      gallery.unshift({
-        title,
-        category,
-        description,
-        image,
-        likes: 0
-      });
-
-      saveGallery();
-      renderGallery();
+      try {
+        const user = (await window.BO_DB.client.auth.getUser()).data.user;
+        const filePath = user.id + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+        const uploaded = await window.BO_DB.upload('bo-designs', file, filePath);
+        const { data, error } = await window.BO_DB.client.from('design_gallery').insert({
+          title, category, description, image_path: uploaded.path, image_url: uploaded.url,
+          is_published: true, created_by: user.id
+        }).select().single();
+        if (error) throw error;
+        gallery.unshift({id:data.id,title,category,description,image:uploaded.url,likes:0});
+        loadGallery().then(items => { gallery = items; renderGallery(); }).catch(error => { console.error(error); showToast('Unable to load gallery from database.'); });
+      } catch (error) {
+        showToast(error.message || 'Unable to save design.');
+        return;
+      }
       designForm.reset();
       fileInput.value = '';
       resetAdminState();
@@ -734,10 +717,15 @@
         const index = Number(removeButton.dataset.removeIndex);
         if (Number.isNaN(index)) return;
 
-        gallery.splice(index, 1);
-        saveGallery();
-        renderGallery();
-        showToast('Design removed.');
+        (async () => {
+          try {
+            const item = gallery[index];
+            if (!(await window.BO_DB.isAdmin())) throw new Error('Administrator access required.');
+            const { error } = await window.BO_DB.client.from('design_gallery').delete().eq('id', item.id);
+            if (error) throw error;
+            gallery.splice(index, 1); renderGallery(); showToast('Design removed.');
+          } catch (error) { showToast(error.message || 'Unable to remove design.'); }
+        })();
       }
     });
 
@@ -748,5 +736,7 @@
 
     renderGallery();
   </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/bo-supabase.js"></script>
 </body>
 </html>
