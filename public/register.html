@@ -604,8 +604,8 @@
     }, true);
 
     form.addEventListener('submit', async function (event) {
-      if (form.dataset.boBound === '1') return;
       event.preventDefault();
+      event.stopImmediatePropagation();
       const button = form.querySelector('[type="submit"]');
       const oldLabel = button ? button.textContent : '';
       if (button) { button.disabled = true; button.textContent = 'Saving...'; }
@@ -637,7 +637,7 @@
       } finally {
         if (button) { button.disabled = false; button.textContent = oldLabel; }
       }
-    });
+    }, true);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bindRegistrationFallback, { once: true });
