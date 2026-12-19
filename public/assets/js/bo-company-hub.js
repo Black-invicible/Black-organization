@@ -28,7 +28,7 @@
     const sdkPromise=sdkReady?Promise.resolve():sdkExisting
       ?new Promise((resolve,reject)=>{sdkExisting.addEventListener("load",resolve,{once:true});sdkExisting.addEventListener("error",()=>reject(new Error("Supabase SDK failed to load")),{once:true});})
       :appendScript(sdkUrl);
-    sdkPromise.then(ensureHelper).catch(error=>console.error("Black Organization database connection:",error));
+    window.__BO_DB_READY__ = sdkPromise.then(ensureHelper).then(()=>window.BO_DB||null).catch(error=>{console.error("Black Organization database connection:",error);return null;});
   })();
 
   const companies = [
@@ -191,6 +191,28 @@
     filtered.forEach(c=>{const a=document.createElement("a");a.className="bo-hub-link";a.href=c[1];a.append(svg(c[2]));const label=document.createElement("span");label.textContent=c[0];a.append(label);if(/^https?:/.test(c[1])){a.target="_blank";a.rel="noopener noreferrer";}list.append(a);});
   }
   render("");
+  async function loadCompanyDirectory(){
+    try{
+      const db=await (window.__BO_DB_READY__||Promise.resolve(window.BO_DB||null));
+      if(!db)return;
+      const {data,error}=await db.client.from("companies")
+        .select("name,website,display_order")
+        .eq("is_published",true)
+        .order("display_order",{ascending:true});
+      if(error)throw error;
+      if(!Array.isArray(data)||!data.length)return;
+      const iconByName=new Map(companies.map(item=>[item[0],item[2]]));
+      companies.splice(0,companies.length,...data.map(item=>[
+        item.name,
+        item.website,
+        iconByName.get(item.name)||"building"
+      ]));
+      render(search.value||"");
+    }catch(error){
+      console.warn("Using the built-in company directory because Supabase could not be read:",error);
+    }
+  }
+  loadCompanyDirectory();
   panel.append(head,tools,list);
   const aiPanel=document.createElement("section");aiPanel.id="bo-hub-ai-panel";aiPanel.setAttribute("aria-label","Black Organization AI chat");
   const aiHead=document.createElement("div");aiHead.className="bo-ai-head";const aiTitle=document.createElement("span");aiTitle.textContent="BLACK ORGANIZATION AI";const aiClose=document.createElement("button");aiClose.type="button";aiClose.setAttribute("aria-label","Close AI chat");aiClose.textContent="×";aiHead.append(aiTitle,aiClose);
