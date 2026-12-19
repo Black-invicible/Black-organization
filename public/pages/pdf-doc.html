@@ -35,32 +35,80 @@ footer{border-top:1px solid var(--line);padding-top:40px;padding-bottom:40px;col
 <div class="viewer" id="viewer"><div class="viewerbar"><div class="title" id="viewerTitle"></div><button onclick="downloadCurrent()">DOWNLOAD</button><button onclick="closeViewer()">CLOSE ×</button></div><div class="viewerbody" id="viewerBody"></div></div><div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/bo-supabase.js"></script>
 <script>
-const DB="black_org_pdf_doc_vault",STORE="documents";let db,currentDoc,currentUrl;
-function initDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=e=>{if(!e.target.result.objectStoreNames.contains(STORE))e.target.result.createObjectStore(STORE,{keyPath:"id",autoIncrement:true})};r.onsuccess=e=>{db=e.target.result;resolve()};r.onerror=()=>reject(r.error)})}
-function store(mode){return db.transaction(STORE,mode).objectStore(STORE)}
-function allDocs(){return new Promise((r,j)=>{let q=store("readonly").getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})}
-function getDoc(id){return new Promise((r,j)=>{let q=store("readonly").get(Number(id));q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})}
-function addDoc(f){return new Promise((r,j)=>{let ext=f.name.split(".").pop().toLowerCase(),type=ext==="pdf"?"pdf":ext==="doc"?"doc":(ext==="html"||ext==="htm")?"html":"docx";let q=store("readwrite").add({name:f.name,type,size:f.size,created:Date.now(),blob:f});q.onsuccess=()=>r();q.onerror=()=>j(q.error)})}
-function delDoc(id){return new Promise((r,j)=>{let q=store("readwrite").delete(Number(id));q.onsuccess=()=>r();q.onerror=()=>j(q.error)})}
+let currentDoc,currentUrl;
+async function allDocs(){
+ const {data,error}=await window.BO_DB.client.from("documents").select("*").eq("is_published",true).order("created_at",{ascending:false});
+ if(error)throw error;
+ return (data||[]).map(d=>{const ext=d.name.split(".").pop().toLowerCase();return {...d,type:ext==="pdf"?"pdf":ext==="doc"?"doc":(ext==="html"||ext==="htm")?"html":"docx",size:Number(d.file_size),created:new Date(d.created_at).getTime()};});
+}
+async function getDoc(id){
+ const {data,error}=await window.BO_DB.client.from("documents").select("*").eq("id",id).single();
+ if(error)throw error;
+ const ext=data.name.split(".").pop().toLowerCase();
+ return {...data,type:ext==="pdf"?"pdf":ext==="doc"?"doc":(ext==="html"||ext==="htm")?"html":"docx",size:Number(data.file_size),created:new Date(data.created_at).getTime()};
+}
+async function ensureAdmin(){
+ if(await window.BO_DB.isAdmin())return true;
+ const email=prompt("Administrator email:");
+ if(!email)return false;
+ const password=prompt("Administrator password:");
+ if(!password)return false;
+ await window.BO_DB.signIn(email,password);
+ return true;
+}
+async function addDoc(f){
+ if(!(await ensureAdmin()))throw new Error("Administrator sign-in is required to upload documents.");
+ const user=(await window.BO_DB.client.auth.getUser()).data.user;
+ const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+ const path=user.id+"/"+Date.now()+"-"+safe;
+ const uploaded=await window.BO_DB.upload("bo-documents",f,path);
+ const {error}=await window.BO_DB.client.from("documents").insert({name:f.name,file_path:uploaded.path,mime_type:f.type||"application/octet-stream",file_size:f.size,description:"",is_published:true,uploaded_by:user.id});
+ if(error)throw error;
+}
+async function delDoc(id){
+ if(!(await ensureAdmin()))throw new Error("Administrator sign-in is required.");
+ const d=await getDoc(id);
+ const {error}=await window.BO_DB.client.from("documents").delete().eq("id",id);
+ if(error)throw error;
+ const removed=await window.BO_DB.client.storage.from("bo-documents").remove([d.file_path]);
+ if(removed.error)throw removed.error;
+}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function size(n){return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB"}
 function icon(t){return t==="pdf"?'<div class="pdfpage"><b>PDF</b><i></i><span></span><span></span><span></span></div>':`<div class="doctype">${t==="html"?"HTML":t.toUpperCase()}</div>`}
 async function render(){let q=search.value.toLowerCase(),f=typeFilter.value,s=sort.value,a=(await allDocs()).filter(d=>(!q||d.name.toLowerCase().includes(q))&&(f==="all"||d.type===f));a.sort((x,y)=>s==="az"?x.name.localeCompare(y.name):s==="old"?x.created-y.created:s==="size"?y.size-x.size:y.created-x.created);let all=await allDocs();count.textContent=all.length;heroCount.textContent=all.length;pdfCount.textContent=all.filter(x=>x.type==="pdf").length;docCount.textContent=all.filter(x=>x.type!=="pdf").length;sizeCount.textContent=size(all.reduce((n,x)=>n+x.size,0));docs.innerHTML=a.length?a.map(d=>`<article class="doc"><div class="thumb">${icon(d.type)}</div><div class="docbody"><div class="docname" title="${esc(d.name)}">${esc(d.name)}</div><div class="meta">${d.type.toUpperCase()} · ${size(d.size)}</div><div class="docactions"><button onclick="preview(${d.id})">PREVIEW</button><button onclick="download(${d.id})">DOWNLOAD</button><button onclick="removeDoc(${d.id})">DELETE</button></div></div></article>`).join(""):'<div class="empty"><strong>Your document archive is empty.</strong>Upload PDF, DOC, DOCX or HTML files to begin building the library.</div>'}
 async function handleFiles(fs){for(let f of fs){let e=f.name.split(".").pop().toLowerCase();if(!["pdf","doc","docx","html","htm"].includes(e)){toast("Unsupported: "+f.name);continue}try{await addDoc(f)}catch(x){toast("Could not store "+f.name)}}await render();toast("Documents added")}
-async function preview(id){let d=await getDoc(id);if(!d)return;currentDoc=d;viewerTitle.textContent=d.name;viewer.classList.add("open");viewerBody.innerHTML='<div class="viewer-loading">OPENING DOCUMENT…</div>';if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=URL.createObjectURL(d.blob);if(d.type==="pdf")viewerBody.innerHTML=`<iframe src="${currentUrl}" title="PDF preview"></iframe>`;
-else if(d.type==="html"){try{const text=await d.blob.text();const iframe=document.createElement("iframe");iframe.title="HTML preview";iframe.style.cssText="width:100%;height:100%;border:1px solid var(--line);background:#fff";viewerBody.innerHTML="";viewerBody.appendChild(iframe);const doc=iframe.contentDocument||iframe.contentWindow.document;doc.open();doc.write(text);doc.close()}catch(e){viewerBody.innerHTML='<div class="viewer-loading">HTML preview failed. Use DOWNLOAD to open the original file.</div>'}}
-else if(d.type==="docx"){try{let r=await mammoth.convertToHtml({arrayBuffer:await d.blob.arrayBuffer()});viewerBody.innerHTML='<div class="docpreview">'+r.value+'</div>'}catch(e){viewerBody.innerHTML='<div class="viewer-loading">DOCX preview failed. Use DOWNLOAD to open the original file.</div>'}}
-else viewerBody.innerHTML='<div class="viewer-loading">Legacy DOC preview depends on external document software. Use DOWNLOAD to open the original file.</div>'}
+async function preview(id){
+ let d=await getDoc(id);if(!d)return;currentDoc=d;viewerTitle.textContent=d.name;viewer.classList.add("open");viewerBody.innerHTML='<div class="viewer-loading">OPENING DOCUMENT…</div>';
+ if(currentUrl)URL.revokeObjectURL(currentUrl);
+ const {data}=window.BO_DB.client.storage.from("bo-documents").getPublicUrl(d.file_path);
+ currentUrl=data.publicUrl;
+ if(d.type==="pdf")viewerBody.innerHTML=`<iframe src="${currentUrl}" title="PDF preview"></iframe>`;
+ else if(d.type==="html"){const iframe=document.createElement("iframe");iframe.title="HTML preview";iframe.style.cssText="width:100%;height:100%;border:1px solid var(--line);background:#fff";viewerBody.innerHTML="";viewerBody.appendChild(iframe);const doc=iframe.contentDocument||iframe.contentWindow.document;const response=await fetch(currentUrl);const html=await response.text();doc.open();doc.write(html);doc.close();}
+ else if(d.type==="docx"){try{const response=await fetch(currentUrl);const blob=await response.blob();let result=await mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});viewerBody.innerHTML='<div class="docpreview">'+result.value+'</div>';}catch(e){viewerBody.innerHTML='<div class="viewer-loading">DOCX preview failed. Use DOWNLOAD to open the original file.</div>';}}
+ else viewerBody.innerHTML='<div class="viewer-loading">Legacy DOC preview depends on external document software. Use DOWNLOAD to open the original file.</div>';
+}
 function closeViewer(){viewer.classList.remove("open");viewerBody.innerHTML="";if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=null;currentDoc=null}
-async function download(id){let d=await getDoc(id),u=URL.createObjectURL(d.blob),a=document.createElement("a");a.href=u;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+async function download(id){
+ let d=await getDoc(id);const {data}=window.BO_DB.client.storage.from("bo-documents").getPublicUrl(d.file_path);
+ const a=document.createElement("a");a.href=data.publicUrl;a.download=d.name;a.target="_blank";a.rel="noopener";a.click();
+}
 function downloadCurrent(){if(currentDoc)download(currentDoc.id)}
-async function removeDoc(id){let d=await getDoc(id);if(confirm('Delete "'+d.name+'"?')){await delDoc(id);await render();toast("Document deleted")}}
+async function removeDoc(id){
+ let d=await getDoc(id);
+ if(confirm('Delete "'+d.name+'"?')){
+  try{await delDoc(id);await render();toast("Document deleted");}
+  catch(error){toast(error.message||"Unable to delete document");}
+ }
+}
 function toast(t){toastEl.textContent=t;toastEl.style.display="block";setTimeout(()=>toastEl.style.display="none",1800)}
 function toggleNav(){navlinks.classList.toggle("open")}
 const fileInput=document.getElementById("fileInput"),drop=document.getElementById("upload"),toastEl=document.getElementById("toast");
 fileInput.onchange=e=>handleFiles([...e.target.files]);["dragenter","dragover"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.add("drag")}));["dragleave","drop"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.remove("drag")}));drop.ondrop=e=>handleFiles([...e.dataTransfer.files]);document.onkeydown=e=>{if(e.key==="Escape")closeViewer()};
-(async()=>{try{await initDB();await render()}catch(e){console.error(e);toast("Local storage is unavailable in this browser")}})();
+(async()=>{try{await render()}catch(e){console.error(e);toast("Unable to load the online document library")}})();
 </script>
 
 <script>
