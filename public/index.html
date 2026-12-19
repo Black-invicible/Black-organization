@@ -10,6 +10,7 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#0d0c0b">
   <link rel="canonical" href="https://blackorganization.org/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Black Organization | Leadership, Education, Business & Culture">
@@ -72,6 +73,15 @@
       padding: 10px 14px; background: var(--gold); color: #140f0a; border-radius: 8px;
     }
     .skip-link:focus { left: 10px; }
+    .brand-mark img { display:block; width:38px; height:38px; border-radius:50%; }
+    #boSiteLoader { position:fixed; inset:0; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; background:#0d0c0b; color:#f4d97d; font-weight:800; letter-spacing:.18em; transition:opacity .45s ease, visibility .45s ease; }
+    #boSiteLoader img { width:82px; height:82px; animation:boPulse 1.25s ease-in-out infinite; }
+    #boSiteLoader i { width:100px; height:3px; overflow:hidden; background:#3b3020; border-radius:9px; position:relative; }
+    #boSiteLoader i:after { content:""; position:absolute; inset:0; background:#d6af39; transform:translateX(-100%); animation:boLoad 1.2s ease-in-out infinite; }
+    #boSiteLoader.done { opacity:0; visibility:hidden; }
+    @keyframes boPulse { 50% { transform:scale(1.08); filter:drop-shadow(0 0 14px rgba(214,175,57,.5)); } }
+    @keyframes boLoad { to { transform:translateX(100%); } }
+    @media (prefers-reduced-motion:reduce) { #boSiteLoader img,#boSiteLoader i:after { animation:none; } }
     .topbar {
       position: sticky; top: 0; z-index: 20;
       background: rgba(13,12,11,.94); border-bottom: 1px solid var(--line);
@@ -177,11 +187,12 @@
   </style>
 </head>
 <body>
+  <div id="boSiteLoader" role="status" aria-label="Loading Black Organization"><img src="/bo-mark.svg" alt=""><span>BLACK ORGANIZATION</span><i></i></div>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="topbar">
     <div class="wrap nav">
-      <a class="brand" href="/" aria-label="Black Organization home">
-        <span class="brand-mark" aria-hidden="true">B</span>
+      <a class="brand" href="/" id="boAdminShortcut" aria-label="Black Organization home and administrator shortcut" title="Administrator access">
+        <span class="brand-mark" aria-hidden="true"><img src="/bo-mark.svg" alt="" width="38" height="38"></span>
         <span>Black Organization</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
@@ -423,5 +434,21 @@
       <p class="copyright">© 2026 Black Organization. All rights reserved.</p>
     </div>
   </footer>
+<script>
+  (function(){
+    var loader=document.getElementById("boSiteLoader");
+    function hideLoader(){if(loader)loader.classList.add("done");}
+    window.addEventListener("load",hideLoader,{once:true});
+    setTimeout(hideLoader,4500);
+    var shortcut=document.getElementById("boAdminShortcut");
+    if(shortcut)shortcut.addEventListener("click",function(event){
+      event.preventDefault();
+      var pin=window.prompt("Black Organization administrator access\\nEnter your 4-digit PIN:");
+      if(pin===null)return;
+      if(pin.trim()==="0963"){window.location.href="/bo-control-7f3c9a2d.html";}
+      else{window.alert("Incorrect PIN. Access not opened.");}
+    });
+  })();
+  </script>
 </body>
 </html>
