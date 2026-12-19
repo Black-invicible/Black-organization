@@ -70,7 +70,6 @@
     const forms = [...document.querySelectorAll('form[data-form-type]')];
     const registration = document.getElementById('registrationForm');
     if (registration && !registration.dataset.boBound) {
-      registration.dataset.boBound = '1';
       forms.push(registration);
       registration.dataset.formType = 'registration';
       registration.dataset.statusTarget = 'formStatus';
