@@ -227,4 +227,13 @@
   aiClose.addEventListener("click",()=>aiPanel.classList.remove("open"));
   document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeHub();aiPanel.classList.remove("open");}});
   document.body.append(launcher,panel,aiPanel);
+
+  // Persistent, responsive Store shortcut across the Black Organization network.
+  const storeStyle=document.createElement("style");
+  storeStyle.textContent="#bo-store-bubble{position:fixed;left:18px;bottom:22px;z-index:9997;display:flex;align-items:center;gap:9px;padding:13px 19px;border-radius:999px;background:linear-gradient(135deg,#f6d978,#c99a25);color:#17120a;font:800 13px Arial,sans-serif;letter-spacing:.03em;box-shadow:0 8px 28px #0008;border:1px solid #fff5;transition:transform .2s,box-shadow .2s}#bo-store-bubble:hover{transform:translateY(-3px);box-shadow:0 12px 32px #0009}#bo-store-bubble span:first-child{font-size:18px}@media(max-width:520px){#bo-store-bubble{left:12px;bottom:14px;padding:12px 15px;font-size:12px}}";
+  document.head.appendChild(storeStyle);
+  const storeBubble=document.createElement("a");
+  storeBubble.id="bo-store-bubble";storeBubble.href="/store";storeBubble.setAttribute("aria-label","Visit the Black Organization store");
+  storeBubble.innerHTML="<span aria-hidden='true'>🛍</span><span>VISIT THE STORE</span>";
+  document.body.appendChild(storeBubble);
 })();
