@@ -224,7 +224,7 @@
         }).join('')+(table==='stories'?'<td><button type="button" data-bo-story-id="'+esc(item.id)+'" data-bo-story-status="published">Publish</button> <button type="button" data-bo-story-id="'+esc(item.id)+'" data-bo-story-status="rejected">Reject</button></td>':'')+'</tr>').join('');
         const registrationTools = table==='registrations' ? '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><input id="boRegistrationSearch" type="search" placeholder="Search name, email, country or phone" aria-label="Search registrations" style="flex:1;min-width:220px;padding:12px;border:1px solid #b99a43;border-radius:8px"><button id="boExportRegistrations" type="button" style="padding:12px 16px;border-radius:8px">Export visible CSV</button></div>' : '';
         const tableId = table==='registrations' ? ' id="boRegistrationsTable"' : '';
-        recordsMarkup += '<div class="data-table-wrap" style="margin-top:24px"><h2>'+esc(label)+'</h2>'+registrationTools+'<div class="table-wrap"><table'+tableId+'><thead><tr>'+headers+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+(columns.length+(table==='stories'?1:0))+'">No records yet.</td></tr>')+'</tbody></table></div></div>';
+        recordsMarkup += '<div id="boAdminSection-'+table+'" class="data-table-wrap" style="margin-top:24px"><h2>'+esc(label)+'</h2>'+registrationTools+'<div class="table-wrap"><table'+tableId+'><thead><tr>'+headers+'</tr></thead><tbody>'+(rows||'<tr><td colspan="'+(columns.length+(table==='stories'?1:0))+'">No records yet.</td></tr>')+'</tbody></table></div></div>';
       }
       recordsMarkup += '</div>';
       if(panel && !document.getElementById('boAdminRecords')) panel.insertAdjacentHTML('beforeend',recordsMarkup);
@@ -244,6 +244,26 @@
       }
       await setupCompanyManager(panel);
       if(window.BO_PRODUCTS_ADMIN) await window.BO_PRODUCTS_ADMIN.init(panel,client,esc);
+
+      // One control centre for every manager and record area.
+      if(panel && !document.getElementById('boAdminControlNav')){
+        const nav=document.createElement('section');
+        nav.id='boAdminControlNav';
+        nav.style.cssText='position:sticky;top:8px;z-index:30;margin:18px 0;padding:16px;background:#171512;color:#f5efe5;border:1px solid #b99a43;border-radius:14px;box-shadow:0 8px 24px #0004';
+        nav.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><strong style="color:#f4d97d;font-size:18px">CONTROL CENTRE</strong><div style="font-size:12px;color:#c6bba8">Manage your website from one place</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="boAdminRefresh">Refresh dashboard</button><button type="button" id="boAdminSignOut">Sign out</button></div></div><nav aria-label="Dashboard sections" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a href="#adminStatsGrid">Overview</a><a href="#boProductManager">Products / Store</a><a href="#boCompanyManager">Companies</a><a href="#boAdminSection-registrations">Members</a><a href="#boAdminSection-contact_messages">Messages</a><a href="#boAdminSection-volunteer_applications">Volunteers</a><a href="#boAdminSection-donation_intents">Donations</a><a href="#boAdminSection-service_briefs">Service briefs</a><a href="#boAdminSection-stories">Stories</a><a href="#boAdminSection-design_gallery">Design gallery</a><a href="#boAdminSection-documents">Documents</a></nav>';
+        const css=document.createElement('style');
+        css.textContent='#boAdminControlNav nav a{display:inline-block;padding:8px 11px;border:1px solid #ffffff28;border-radius:999px;color:#f4d97d;font-size:12px}#boAdminControlNav button{padding:9px 13px;border:0;border-radius:8px;background:#d6af39;color:#171512;font-weight:800;cursor:pointer}#boAdminControlNav a:hover{background:#d6af3922}#boAdminRecords .data-table-wrap{scroll-margin-top:190px}#boAdminRecords table{min-width:680px}#boAdminRecords th,#boAdminRecords td{padding:9px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}';
+        document.head.appendChild(css);
+        panel.prepend(nav);
+        nav.querySelector('#boAdminRefresh').onclick=()=>location.reload();
+        nav.querySelector('#boAdminSignOut').onclick=async()=>{try{await window.BO_DB.signOut();location.reload()}catch(error){alert(error.message||'Could not sign out.')}};
+      }
+      // Add stable anchors to existing admin sections and manager panels.
+      if(panel){
+        const sectionIds={boProductManager:'boProductManager',boCompanyManager:'boCompanyManager'};
+        Object.values(sectionIds).forEach(id=>{const el=document.getElementById(id);if(el)el.style.scrollMarginTop='190px';});
+        ['adminStatsGrid','boRegistrationPanel','boAdminDataPanel'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.scrollMarginTop='190px';});
+      }
       return true;
     }
 
