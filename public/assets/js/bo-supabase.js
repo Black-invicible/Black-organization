@@ -243,6 +243,7 @@
         });
       }
       await setupCompanyManager(panel);
+      if(window.BO_PRODUCTS_ADMIN) await window.BO_PRODUCTS_ADMIN.init(panel,client,esc);
       return true;
     }
 
