@@ -107,7 +107,7 @@
         }
         loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js')
           .catch(function () { return loadScript('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'); })
-          .then(function () { return loadScript('/assets/js/bo-supabase.js?v=20261219-admin-ready-fix'); })
+          .then(function () { return loadScript('/assets/js/bo-products-admin.js?v=1').then(function(){return loadScript('/assets/js/bo-supabase.js?v=20261222-store');}); })
           .catch(showLoadError);
       })();
     </script>
