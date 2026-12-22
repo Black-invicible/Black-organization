@@ -142,7 +142,7 @@
     const gate=document.createElement('section');
     gate.id='boAdminGate';
     gate.style.cssText='max-width:520px;margin:40px auto;padding:28px;background:#171512;color:#f5efe5;border:1px solid #d6af39;border-radius:16px';
-    gate.innerHTML='<h2>Administrator sign in</h2><p>Sign in with an authorised Black Organization admin account.</p><form id="boAdminLogin"><label>Email<br><input name="email" type="email" required autocomplete="username" style="width:100%;padding:12px;margin:8px 0 16px"></label><label>Password<br><input name="password" type="password" required autocomplete="current-password" style="width:100%;padding:12px;margin:8px 0 16px"></label><button type="submit" style="padding:12px 20px">Sign in</button><p id="boAdminLoginStatus" aria-live="polite"></p></form>';
+    gate.innerHTML='<h2>Administrator access</h2><p id="boGatePrompt">Enter your virtual number to continue.</p><form id="boIdentityGate"><label id="boGateLabel" for="boGateAnswer">Virtual number</label><input id="boGateAnswer" type="password" inputmode="numeric" autocomplete="off" required style="width:100%;padding:12px;margin:8px 0 16px"><button type="submit" style="width:100%;padding:14px 20px;background:#d6af39;color:#171512;border:0;border-radius:8px;font-weight:800;cursor:pointer">Continue</button><p id="boIdentityStatus" aria-live="polite"></p></form><form id="boAdminLogin" hidden><p>Identity check complete. Sign in with your administrator account to open the control centre.</p><label>Email<br><input name="email" type="email" required autocomplete="username" style="width:100%;padding:12px;margin:8px 0 16px"></label><label>Password<br><input name="password" type="password" required autocomplete="current-password" style="width:100%;padding:12px;margin:8px 0 16px"></label><button type="submit" style="padding:14px 20px">Sign in securely</button><p id="boAdminLoginStatus" aria-live="polite"></p></form>';
     main.prepend(gate);
     const adminSections=[...main.querySelectorAll(':scope > section')];
     adminSections.forEach(section=>{section.hidden=true;});
@@ -154,6 +154,26 @@
     gate.style.boxShadow='0 18px 50px rgba(0,0,0,.28)';
     gate.style.minHeight='280px';
     gate.querySelector('h2').textContent='Welcome back, Administrator';
+    const identityForm=document.getElementById('boIdentityGate');
+    const identityInput=document.getElementById('boGateAnswer');
+    const identityStatus=document.getElementById('boIdentityStatus');
+    let identityStep=1;
+    identityForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      const answer=identityInput.value.trim();
+      if(identityStep===1){
+        if(answer!=='0963'){showStatus(identityStatus,'That virtual number is not correct. Try again.','error');identityInput.value='';return;}
+        identityStep=2;
+        document.getElementById('boGatePrompt').textContent="What's your name?";
+        document.getElementById('boGateLabel').textContent='Your answer';
+        identityInput.type='text';identityInput.inputMode='text';identityInput.value='';identityInput.placeholder='Enter your answer';identityInput.focus();
+        showStatus(identityStatus,'Virtual number accepted. Complete the second step.','success');return;
+      }
+      if(answer!=='blackorganization.org'){showStatus(identityStatus,'That answer is not correct. Try again.','error');identityInput.value='';return;}
+      identityForm.hidden=true;
+      document.getElementById('boAdminLogin').hidden=false;
+      showStatus(identityStatus,'Identity check complete. Continue with administrator sign-in.','success');
+    });
     gate.querySelector('form button').style.cssText='width:100%;padding:14px 20px;background:#d6af39;color:#171512;border:0;border-radius:8px;font-weight:800;cursor:pointer';
     async function openDashboard(){
       const allowed=await window.BO_DB.isAdmin();
