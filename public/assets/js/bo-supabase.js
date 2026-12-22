@@ -159,16 +159,29 @@
       const allowed=await window.BO_DB.isAdmin();
       if(!allowed)return false;
       gate.hidden=true;adminSections.forEach(section=>{section.hidden=false;});if(stats)stats.hidden=false;if(panel)panel.hidden=false;if(registrationPanel)registrationPanel.hidden=false;
-      const [regs,vols,dons,msgs,briefs]=await Promise.all([
+      const [regs,members,vols,dons,msgs,briefs]=await Promise.all([
         client.from('registrations').select('*',{count:'exact',head:true}),
+        client.from('community_members').select('*',{count:'exact',head:true}),
         client.from('volunteer_applications').select('*',{count:'exact',head:true}),
         client.from('donation_intents').select('*',{count:'exact',head:true}),
         client.from('contact_messages').select('*',{count:'exact',head:true}),
         client.from('service_briefs').select('*',{count:'exact',head:true})
       ]);
-      [regs,vols,dons,msgs,briefs].forEach(x=>{if(x.error)throw x.error;});
+      [regs,members,vols,dons,msgs,briefs].forEach(x=>{if(x.error)throw x.error;});
       const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v??0;};
-      set('adminMembers',regs.count);set('adminVolunteers',vols.count);set('adminDonations',dons.count);set('adminMessages',(msgs.count||0)+(briefs.count||0));
+      set('adminMembers',(regs.count||0)+(members.count||0));set('adminVolunteers',vols.count);set('adminDonations',dons.count);set('adminMessages',(msgs.count||0)+(briefs.count||0));
+      const memberPanel=document.getElementById('boCommunityMembersPanel');
+      if(memberPanel){
+        const {data: communityRows,error: communityError}=await client.from('community_members').select('full_name,phone,created_at').order('created_at',{ascending:false}).limit(1000);
+        if(communityError)throw communityError;
+        const tbody=document.getElementById('boCommunityMemberRows');
+        if(tbody)tbody.innerHTML=communityRows.length?communityRows.map(row=>'<tr><td>'+esc(row.full_name)+'</td><td>'+esc(row.phone)+'</td><td>'+esc(row.created_at?new Date(row.created_at).toLocaleString():'—')+'</td></tr>').join(''):'<tr><td colspan="3">No community members yet.</td></tr>';
+        const search=document.getElementById('boCommunityMemberSearch');
+        const table=document.getElementById('boCommunityMembersTable');
+        if(search&&table&&!search.dataset.bound){search.dataset.bound='1';search.addEventListener('input',()=>{const term=search.value.trim().toLowerCase();table.querySelectorAll('tbody tr').forEach(row=>row.hidden=!!term&&!row.textContent.toLowerCase().includes(term));});}
+        const exportBtn=document.getElementById('boExportCommunityMembers');
+        if(exportBtn&&!exportBtn.dataset.bound){exportBtn.dataset.bound='1';exportBtn.addEventListener('click',()=>{const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const lines=[...table.querySelectorAll('tr')].filter(row=>!row.hidden).map(row=>[...row.querySelectorAll('th,td')].map(c=>cell(c.textContent.trim())).join(','));const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='black-organization-community-members.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);});}
+      }
       const {data: registrationRows, error: registrationError} = await client
         .from('registrations')
         .select('first_name,last_name,email,phone,country,city,created_at')
@@ -250,7 +263,7 @@
         const nav=document.createElement('section');
         nav.id='boAdminControlNav';
         nav.style.cssText='position:sticky;top:8px;z-index:30;margin:18px 0;padding:16px;background:#171512;color:#f5efe5;border:1px solid #b99a43;border-radius:14px;box-shadow:0 8px 24px #0004';
-        nav.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><strong style="color:#f4d97d;font-size:18px">CONTROL CENTRE</strong><div style="font-size:12px;color:#c6bba8">Manage your website from one place</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="boAdminRefresh">Refresh dashboard</button><button type="button" id="boAdminSignOut">Sign out</button></div></div><nav aria-label="Dashboard sections" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a href="#adminStatsGrid">Overview</a><a href="#boProductManager">Products / Store</a><a href="#boCompanyManager">Companies</a><a href="#boRegistrationPanel">Members</a><a href="#boAdminDataPanel">Messages</a><a href="#boAdminSection-volunteer_applications">Volunteers</a><a href="#boAdminSection-donation_intents">Donations</a><a href="#boAdminSection-service_briefs">Service briefs</a><a href="#boAdminSection-stories">Stories</a><a href="#boAdminSection-design_gallery">Design gallery</a><a href="#boAdminSection-documents">Documents</a></nav>';
+        nav.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><strong style="color:#f4d97d;font-size:18px">CONTROL CENTRE</strong><div style="font-size:12px;color:#c6bba8">Manage your website from one place</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="boAdminRefresh">Refresh dashboard</button><button type="button" id="boAdminSignOut">Sign out</button></div></div><nav aria-label="Dashboard sections" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a href="#adminStatsGrid">Overview</a><a href="#boProductManager">Products / Store</a><a href="#boCompanyManager">Companies</a><a href="#boCommunityMembersPanel">Community members</a><a href="#boRegistrationPanel">Legacy registrations</a><a href="#boAdminDataPanel">Messages</a><a href="#boAdminSection-volunteer_applications">Volunteers</a><a href="#boAdminSection-donation_intents">Donations</a><a href="#boAdminSection-service_briefs">Service briefs</a><a href="#boAdminSection-stories">Stories</a><a href="#boAdminSection-design_gallery">Design gallery</a><a href="#boAdminSection-documents">Documents</a></nav>';
         const css=document.createElement('style');
         css.textContent='#boAdminControlNav nav a{display:inline-block;padding:8px 11px;border:1px solid #ffffff28;border-radius:999px;color:#f4d97d;font-size:12px}#boAdminControlNav button{padding:9px 13px;border:0;border-radius:8px;background:#d6af39;color:#171512;font-weight:800;cursor:pointer}#boAdminControlNav a:hover{background:#d6af3922}#boAdminRecords .data-table-wrap{scroll-margin-top:190px}#boAdminRecords table{min-width:680px}#boAdminRecords th,#boAdminRecords td{padding:9px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}';
         document.head.appendChild(css);
