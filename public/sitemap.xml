@@ -16,4 +16,6 @@
   <url><loc>https://blackorganization.org/chat%20black.html</loc></url>
   <url><loc>https://blackorganization.org/black-store.html</loc></url>
   <url><loc>https://blackorganization.org/pages/imperial-pineapple-mural.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://blackorganization.org/store</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://blackorganization.org/store/imperial-pineapple</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>
